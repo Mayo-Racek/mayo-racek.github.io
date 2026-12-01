@@ -19,58 +19,117 @@ export const posts = [
   "slug": "agentic-core-building-a-reliable-agent-harness",
   "category": "Applied AI solutions",
   "title": "Agentic Core: Building a Reliable AI Agent Harness from Scratch",
-  "excerpt": "A tested, local-first Python reference harness for controlled tool execution, deterministic verification and auditable failures.",
+  "excerpt": "Build a local Python execution harness, enforce tool policies, verify analytical results and optionally connect a Gemini planner. Includes runnable code and regression tests.",
   "status": "Technical tutorial",
   "sections": [
     [
       "The problem: a convincing answer is not evidence",
-      "A language model can produce a convincing explanation while selecting the wrong tool, applying an incorrect metric definition or exceeding an execution budget. In analytics, a plausible number can be worse than an explicit failure because a decision maker may act on it. The engineering question is not simply how to prompt a model, but how to establish an execution environment in which its proposed actions are constrained and its results can be checked.\n\nThis tutorial introduces Agentic Core as a small reference harness inspired by the Learn, Guard, Review and Score approach discussed in the Google engineering video linked below. It is an original minimal implementation, not an official Google framework. We deliberately start without a live model, cloud account or customer data. A deterministic request represents the proposed action that a model could eventually produce. This lets us test the execution boundary before adding nondeterministic behavior."
+      "A language model can produce a convincing explanation while selecting the wrong tool, applying an incorrect metric definition or exceeding an execution budget. In analytics, a plausible number can be worse than an explicit failure. The model proposes actions; the system decides which actions run and whether the resulting evidence is sufficient.\n\nThis tutorial applies the Learn, Guard, Review and Score framing introduced by Logan Hennessy in Google Cloud Tech's video The 4 layers of production AI agent engineering (learn, guard, review, score), particularly the segment beginning at 1:33. The implementation is an original example of a runtime harness, adapted from a discussion that also covers coding-agent development practices.",
+      {
+        "type": "scope",
+        "text": "Scope: a local, dependency-free reference harness and seven deterministic regression tests; an optional Gemini planner with offline replay. The live Gemini call has not been tested here. This is not a production sandbox, distributed tracing system, security certification or LLM benchmark. The local example trusts its Python caller and tool implementation; it has no authentication, cloud IAM, timeouts, retries or persistent state."
+      }
     ],
     [
       "1. Define the business contract",
-      "The example business question is revenue by country. Our synthetic transaction dataset contains two German transactions worth 120.00 and 80.50 euros, and one Slovak transaction worth 50.00 euros. Revenue means the sum of those transaction amounts, with no tax, refund or currency conversion logic. Amounts are represented in integer cents, not floating-point values. The expected German total is 200.50 euros.\n\nThe only permitted tool is revenue, and the only permitted country arguments are DE and SK. The task has a maximum number of tool calls. The final result must be withheld when policy checks or verification fail. An empty task must be rejected. These are deliberately narrow requirements; real business metric definitions also need time windows, freshness, currency, ownership and treatment of missing data."
+      "Our synthetic dataset contains two German transactions worth €120.00 and €80.50, and one Slovak transaction worth €50.00. Revenue is the sum of those amounts, with no tax, refund or currency conversion logic. Use integer cents so arithmetic is exact. The permitted tool is revenue; the permitted countries are DE and SK. The expected German total is €200.50. Real metric contracts also specify grain, time windows, freshness, currency and ownership.",
+      {
+        "type": "code",
+        "text": "from dataclasses import dataclass\n\nDATA = ((\"DE\", 12000), (\"DE\", 8050), (\"SK\", 5000))\n\n@dataclass(frozen=True)\nclass Request:\n    tool: str\n    country: str"
+      }
     ],
     [
       "2. Understand the execution architecture",
-      "The execution path is request → policy check → tool execution → verification → structured response. A shared trace identifier connects the stages. A denied request never reaches the corresponding tool. A tool exception produces a failed result, while an incorrect returned value produces a rejected result. Neither exposes a successful answer.\n\nThis is the runtime harness, not the development harness. The development harness consists of repository instructions, tests, reviews and CI checks. The two complement each other: the runtime controls operations, while the development process controls changes to those operations. Neither a prompt nor a reviewer model can replace an actual permission boundary. In a larger application, define the trust boundary explicitly: the model proposes actions, authenticated application code authorizes them, and a separately scoped identity performs them."
+      "The optional model produces a proposal, not an executable command. A deterministic policy gate checks it before any tool runs. Verification then checks the result before the application returns an answer. A trace identifier connects the stages.",
+      {
+        "type": "diagram"
+      },
+      "The development harness governs code changes with tests, review and CI. The runtime harness governs execution. Both matter, but neither a prompt nor a reviewer model replaces a permission boundary."
     ],
     [
       "3. Set up the local project",
-      "Use Python 3.12 or newer; the reference was executed with Python 3.13.5. No third-party libraries are required. Download the two companion source files below, place them in the same directory, and open a terminal there. Run python -m unittest -v, followed by python core.py. On systems where Python 3 is invoked as python3, substitute that command.\n\nThe implementation is intentionally dependency-free so the first lesson is about control flow rather than cloud configuration. There are no API keys, model calls or paid services. The synthetic dataset is embedded in the reference code. The local demo therefore does not incur model or cloud charges. Read core.py before running the example: Request defines the proposed operation; Harness.run implements the execution boundary; revenue is the reference tool; test_core.py exercises the intended behavior."
+      "Use Python 3.12 or newer. Download core.py and test_core.py into the same directory; optionally download gemini_demo.py for step 9. There are no third-party dependencies or paid services in the local path. Run these commands from that directory (use python3 if required).",
+      {
+        "type": "downloads"
+      },
+      {
+        "type": "code",
+        "text": "python -m unittest -v\npython core.py"
+      },
+      "The following sections show the key excerpts from the complete downloadable implementation. They are not separate files to concatenate. Request describes the proposed action; Harness.run implements the execution boundary; revenue is the reference tool; test_core.py exercises the intended behavior."
     ],
     [
       "4. Learn: make context explicit",
-      "The request contract contains a tool name and a country. The dataset and permitted operation are explicitly defined in code. The model, once connected, will not need to infer which operation is available or invent the metric definition. In a larger project, the same knowledge should become a versioned metric catalog and a trusted skill registry.\n\nA useful development skill describes when it should be activated, which data is authoritative, what tools are permitted, which tests must be run and what failure behavior is expected. Load only relevant skills instead of filling every prompt with all available documentation. Skill text is guidance, however; it is not an authorization mechanism. External retrieved text must be treated as data rather than privileged instructions. A repository can keep these definitions in AGENTS.md, individual SKILL.md files, architecture decision records and explicit test fixtures. These files are a proposed extension, not functionality implemented in this two-file example."
+      "The request contract and synthetic dataset define what the system knows. A model does not need to invent the metric or infer the available operations. As the project grows, move business definitions into a versioned metric catalog and reusable domain knowledge into trusted skill files. Load only relevant knowledge, not every instruction into every request.\n\nA useful skill describes its activation criteria, authoritative data, tool usage, required tests and failure behavior. Skill text is guidance, not authorization. Treat external retrieved text as data rather than privileged instructions. A repository can document these conventions in AGENTS.md, SKILL.md, architecture decision records and explicit test fixtures."
     ],
     [
       "5. Guard: enforce the boundary before execution",
-      "Harness.run checks the number of attempted requests, the exact tool name and the permitted country before invoking the tool. A denied operation is recorded and terminates the task. This illustrates default-deny behavior: anything other than the explicitly supported tool is rejected. The test for an unauthorized tool also confirms that the injected tool function was never called.\n\nThis is not a general-purpose sandbox. Python callers are trusted, the input is a typed in-process object rather than a validated network payload, and the budget counts tool requests rather than tokens or money. The caller must pass a finite sequence of Request objects and a trusted tool implementation. A production adapter must validate untrusted JSON, enforce authenticated authorization and apply independent database permissions. For BigQuery, use narrowly scoped IAM, read-only authorized datasets, dry runs and maximum_bytes_billed. A dry run is an estimate, not an authorization decision.\n\nA budget denial does not undo earlier successful tool calls. The sample is safe to demonstrate because its operation is read-only. Workflows with side effects require idempotency, approval, transaction boundaries or compensating actions. Do not rely on an agent to remember these restrictions."
+      "Inside Harness.run, the following checks occur before the tool call. The default behavior is denial for any unsupported action. The budget counts requests, not tokens or money.",
+      {
+        "type": "code",
+        "text": "for i, request in enumerate(requests):\n    if i >= self.budget:\n        raise Denied(\"Tool budget exceeded\")\n    if request.tool != \"revenue\":\n        raise Denied(\"Tool not allowed\")\n    if request.country not in {\"DE\", \"SK\"}:\n        raise Denied(\"Country not allowed\")\n    events.append({\"stage\": \"policy\", \"decision\": \"allow\"})\n    value = self.tool(request.country)"
+      },
+      "The unauthorized-tool test proves that the injected tool function is never invoked. A later budget denial does not undo earlier successful calls; this example is read-only. Workflows with side effects require idempotency, approvals and transaction or compensation mechanisms. In BigQuery, independently scoped IAM and maximum_bytes_billed should reinforce the application gate."
     ],
     [
       "6. Review: verify the output before returning it",
-      "The reference harness computes the expected value from the fixed synthetic data and compares it with the tool output. It requires the returned value to be an integer number of cents. If a deliberately faulty tool returns one cent for German revenue, the harness rejects the result and withholds the answer. This provides a concrete demonstration of an output gate rather than a second model merely agreeing with the first.\n\nThe verifier shares the fixture with the reference tool and is not an independently maintained accounting source. It can detect injected incorrect outputs but cannot prove that the underlying dataset or metric definition is correct. In real systems, independent reconciliation against approved business definitions, controlled queries and source-system totals is required. A second model may review ambiguity or presentation, but should not be the sole verifier of financial or analytical arithmetic.\n\nVerification should be tied to the type of task. A tracking deployment requires network and consent evidence; a warehouse transformation requires schema and reconciliation evidence; a generated document may require source attribution and semantic review. Define the relevant evidence before implementing the agent."
+      "The reference harness calculates the expected result from the synthetic fixture and checks the actual tool output. An incorrect type or value triggers rejection. This is the exact verification excerpt inside the execution loop.",
+      {
+        "type": "code",
+        "text": "expected = sum(row[1] for row in DATA if row[0] == request.country)\nif type(value) is not int or value != expected:\n    raise Denied(\"Verification failed\")\nanswer = {\n    \"country\": request.country,\n    \"revenue_eur\": str(Decimal(value) / 100),\n    \"source\": \"synthetic-v1\",\n}\nevents.append({\"stage\": \"verification\", \"decision\": \"pass\"})"
+      },
+      "The verifier shares the fixture with the tool, so it detects incorrect returned values but cannot establish that the source data itself is correct. In real systems, reconcile with independently controlled queries, approved metric definitions or source-system totals."
     ],
     [
-      "7. Score: run the regression suite",
-      "The seven automated tests cover correct revenue, a denied tool, an invalid country, budget exhaustion, a wrong tool result, a tool exception and an empty request. All seven passed in the local Python 3.13.5 execution. Run the tests yourself after downloading the files; the test runner should report Ran 7 tests and OK.\n\nThe tests are deterministic unit tests of the reference harness. They are not an LLM benchmark, a security certification or proof of production readiness. A future benchmark should hold the model, dataset and task definitions constant while comparing a constrained agent and a baseline in an isolated environment. Report correctness, false rejection, unauthorized execution, latency and cost separately. Repeated trials are necessary because real model outputs vary.\n\nWhen extending the example, write the acceptance test before implementing the feature. Run it against the previous version to confirm that it detects the missing behavior. Implement the change, run the regression suite and review the diff. Protect acceptance criteria in CI rather than allowing a coding agent to weaken tests simply to obtain a successful build."
+      "7. Why use an agent if the answer can be recomputed?",
+      "For a fixed, fully specified calculation, use a function. The agent adds value when translating ambiguous business language into metric identifiers, dates, dimensions and filters, selecting the right source, investigating anomalies and coordinating multiple tools. The model interprets the problem; the data system performs arithmetic.\n\nMany outputs cannot be verified against a single exact answer. For generated SQL, validate the schema, allowed tables, grain and query plan; compare representative outputs with a reference query. For anomaly investigations, require source evidence, freshness checks, plausible ranges and explicit competing explanations. For document summaries, validate citations and check that material claims are supported by the source. For consequential changes, require human sign-off against a concrete acceptance checklist.\n\nSchema and range checks establish necessary conditions, not correctness. A revenue figure can be within a plausible range and still be wrong. Label evidence strength explicitly, distinguish verified facts from hypotheses and escalate when available checks are insufficient. Independent reviewers can help assess semantics, but agreement between models is not proof."
     ],
     [
-      "8. Inspect the result and failure behavior",
-      "The demo returns a JSON object with a generated trace_id, status, answer, events and latency_ms. For the German example the answer contains country DE, revenue_eur 200.5 and source synthetic-v1. The status is verified. The events contain an allow decision and a successful verification. The identifier and timing vary with each run; the revenue does not.\n\nThe amount is serialized as a decimal string without fixed two-place formatting. This is equivalent to 200.50 euros, but a production currency contract should specify the display format and currency explicitly. Failure responses have answer set to null. The sample suppresses the raw exception message and records only its type. In a real deployment, sanitized diagnostic logs must be available to authorized operators without leaking sensitive information.\n\nTry changing the request country to XX or the tool name to delete, then run core.py again. Expect rejected rather than verified. Restore the original code and run the test suite. For a multi-request sequence, this minimal harness returns the final verified result only; it is not a general workflow engine or aggregation mechanism."
+      "8. Score: test behavior, not just answers",
+      "The seven existing regression tests cover correct revenue, a denied tool, an invalid country, budget exhaustion, a wrong tool result, a tool exception and an empty request. The earlier reference run reported seven passing tests. Re-run them on your machine before extending the project.",
+      {
+        "type": "code",
+        "text": "def test_denied_tool(self):\n    calls = []\n    result = Harness(tool=lambda country: calls.append(country)).run(\n        [Request('delete', 'DE')]\n    )\n    self.assertEqual(result['status'], 'rejected')\n    self.assertEqual(calls, [])"
+      },
+      "The strongest assertion here is not the text of the refusal: it is that the tool was never called. Write acceptance tests before implementation, confirm that they detect missing behavior, then protect them in CI. A future model benchmark should compare equivalent tasks using the same model and isolated data, reporting correctness, false rejection, unauthorized execution, latency and cost separately."
     ],
     [
-      "9. Observability and resource controls",
-      "A trace identifier and stage events are useful first steps, but they are not yet distributed tracing. The sample records overall elapsed time using a monotonic performance counter. It does not collect model tokens, database bytes, per-stage spans or actual billing data. Those are future instrumentation tasks.\n\nThe next implementation should propagate the trace context through the model, tool gateway and verification stages using OpenTelemetry. Record tool name, policy outcome, latency and resource usage while avoiding raw prompts and confidential data by default. Track cost per verified task, not just cost per model request. Reserve resource budgets before a call and reconcile estimates against provider-reported usage afterwards. Do not equate an estimated budget with a hard billing guarantee.\n\nTimeouts and cancellation need separate treatment. A maximum number of calls does not guarantee a maximum execution duration, and retries can cause duplicate effects. Use explicit deadlines, bounded retries for transient errors, and idempotency where writes are involved. The local reference does not implement these mechanisms."
+      "9. Optional: connect a real Gemini planner",
+      "The companion gemini_demo.py adds a single model planning step. It requests structured JSON with tool and country fields, validates their types and exact keys, and passes the proposal to the same harness. The schema deliberately permits arbitrary strings so the policy gate, not the model, decides authorization. No automatic tool execution is enabled. This is a one-step model-driven workflow rather than an autonomous multi-turn agent.",
+      {
+        "type": "code",
+        "text": "python -m venv .venv\nsource .venv/bin/activate\npython -m pip install google-genai\nexport GEMINI_API_KEY='YOUR_KEY'\nexport GEMINI_MODEL='YOUR_SUPPORTED_MODEL_ID'\npython gemini_demo.py 'What is revenue in Germany?'"
+      },
+      "On Windows PowerShell, activate with .venv\\Scripts\\Activate.ps1 and set environment variables with $env:GEMINI_API_KEY and $env:GEMINI_MODEL. Select a model supporting structured output from the current Gemini documentation. Keep keys out of source control. Live requests may incur charges.",
+      {
+        "type": "code",
+        "text": "response = client.models.generate_content(\n    model=os.environ[\"GEMINI_MODEL\"],\n    contents=args.question,\n    config=types.GenerateContentConfig(\n        system_instruction=...,\n        response_mime_type=\"application/json\",\n        response_schema={\n            \"type\": \"OBJECT\",\n            \"properties\": {\n                \"tool\": {\"type\": \"STRING\"},\n                \"country\": {\"type\": \"STRING\"},\n            },\n            \"required\": [\"tool\", \"country\"],\n        },\n    ),\n)\nraw = response.text\nresult = Harness().run([parse_proposal(raw)])"
+      },
+      "The excerpt abbreviates the system instruction; the downloaded script contains the complete implementation. Try requesting deletion with the live model. It may propose deletion, refuse, or produce another proposal. Do not claim a particular model response is guaranteed. To reproduce a prohibited proposal without an API key, use offline replay:",
+      {
+        "type": "code",
+        "text": "python gemini_demo.py --proposal '{\"tool\":\"delete\",\"country\":\"DE\"}'\npython gemini_demo.py --proposal '{\"tool\":\"revenue\",\"country\":\"DE\"}'"
+      },
+      "The expected statuses are rejected and verified respectively. Malformed proposals fail before reaching the harness. Offline replay is not evidence that Gemini actually produced the proposal; the live integration remains to be validated."
     ],
     [
-      "10. What to build next",
-      "Connect a real model through a narrowly defined adapter that converts proposed tool calls into validated requests. Google ADK is a candidate for orchestration; consult its current documentation before selecting a version and integration interface. Add an independently permissioned BigQuery adapter, schema and metric contracts, content screening such as Model Armor, OpenTelemetry spans and a reproducible agent evaluation suite. Content screening is complementary to IAM and policy enforcement, not a replacement.\n\nThe first milestone is complete when the reference code and tests run locally. Production deployment, model evaluations, prompt injection defenses, persistent state, concurrency controls, timeouts, retries and cost accounting remain outside the scope of this tutorial. Do not deploy this reference harness as an exposed service. Part II is planned to address those boundaries through a real model and cloud integration, with measured results rather than invented improvements.\n\nThe framework should evolve in response to real use cases. A verified analytics application can provide a concrete test of metric contracts and result reconciliation. A tracking governance application can exercise approvals and controlled deployment. A data quality application can exercise freshness, anomalies and evidence-backed failure diagnosis. Start with one use case rather than introducing a multi-agent architecture without demonstrated need."
+      "10. Inspect the trace and plan observability",
+      "The local demo emits a structured response. An example with illustrative identifier and timing values is shown below; the revenue is fixed by the synthetic fixture.",
+      {
+        "type": "code",
+        "text": "{\n  \"trace_id\": \"example-trace-id\",\n  \"status\": \"verified\",\n  \"answer\": {\n    \"country\": \"DE\",\n    \"revenue_eur\": \"200.5\",\n    \"source\": \"synthetic-v1\"\n  },\n  \"events\": [\n    {\"stage\": \"policy\", \"decision\": \"allow\"},\n    {\"stage\": \"verification\", \"decision\": \"pass\"}\n  ],\n  \"latency_ms\": 0.1\n}"
+      },
+      "Failures withhold the answer; exceptions expose only their type. The sample records overall latency with a monotonic counter. Production instrumentation should propagate trace context through the model, tool and verifier with OpenTelemetry, record stage durations and resource consumption, and avoid raw prompts or sensitive data by default. Track cost per verified task, not just per model call. Reserve budgets before execution and reconcile usage afterwards."
     ],
     [
-      "Conclusion",
-      "The central lesson is that the model proposes actions, while the surrounding system decides which actions may execute and whether the resulting evidence is sufficient. Start with a small deterministic contract. Make failure visible. Add model intelligence only where it creates value. Expand the harness when a concrete use case and its acceptance tests demand it.\n\nThis approach avoids building a large framework before it has a customer or a real problem. Agentic Core is intended to evolve through practical applications in verified analytics, tracking governance and data quality. The reference implementation is a starting point for that work, not a claim that the broader architecture has already been delivered."
+      "11. What comes next",
+      "Part II will connect a real model through Google ADK, add a read-only BigQuery adapter, versioned metric contracts, content screening with Model Armor, OpenTelemetry spans and reproducible agent evaluations. Cloud IAM, explicit deadlines, bounded retries and resource limits will enforce the execution boundary. Content screening is complementary to authorization, not a replacement for it.\n\nThe central lesson is straightforward: deterministic where possible, agentic where valuable, verified to the degree supported by evidence. Start with one use case and its acceptance tests rather than introducing a multi-agent architecture without demonstrated need.",
+      {
+        "type": "refs"
+      }
     ]
-  ]
+  ],
+  "date": "2026-12-01"
 },
   {
     "slug": "start-with-the-problem",
@@ -163,7 +222,7 @@ function shell({title,description,body,active='home',base='/',canonical='',og='w
   const article=posts.find(item=>canonical==='/blog/'+item.slug+'/');
   if(article){
     structured.push({'@type':'Article',headline:article.title,description:article.excerpt,mainEntityOfPage:fullUrl,
-      inLanguage:'en',author:{'@id':personId},publisher:{'@id':personId},articleSection:article.category});
+      inLanguage:'en',author:{'@id':personId},publisher:{'@id':personId},articleSection:article.category,...(article.date?{dateModified:article.date}:{})});
     structured.push({'@type':'BreadcrumbList',itemListElement:[
       {'@type':'ListItem',position:1,name:'Home',item:homeUrl},
       {'@type':'ListItem',position:2,name:'Blog',item:homeUrl+'blog/'},
@@ -198,14 +257,19 @@ export function renderBlog(base='/'){
 export function renderPost(slug,base='/'){
  const p=posts.find(item=>item.slug===slug);
  if(!p)throw new Error('Unknown post '+slug);
- const sections=p.sections.map(([heading,paragraph])=>{
+ const codeBlock=value=>'<pre style="overflow-x:auto;white-space:pre;padding:1rem;border:1px solid #555;border-radius:8px;font-size:.88rem"><code>'+esc(value)+'</code></pre>';
+ const diagram='<figure style="margin:2rem 0"><svg viewBox="0 0 320 400" role="img" aria-label="Model proposal flows through policy, tool and verification; denied or invalid actions terminate without answer" style="width:100%;max-width:480px;height:auto;display:block;margin:auto" xmlns="http://www.w3.org/2000/svg"><g font-family="system-ui,sans-serif" font-size="12" text-anchor="middle" fill="currentColor"><g fill="#28343d" stroke="#7198ad"><rect x="12" y="12" width="188" height="44" rx="8"/><rect x="12" y="82" width="188" height="44" rx="8"/><rect x="12" y="152" width="188" height="44" rx="8"/><rect x="12" y="222" width="188" height="44" rx="8"/><rect x="12" y="292" width="188" height="44" rx="8"/></g><g fill="#fff"><text x="106" y="39">Model / replay proposal</text><text x="106" y="109">Policy gate</text><text x="106" y="179">Read-only tool</text><text x="106" y="249">Result verifier</text><text x="106" y="319">Verified response</text></g><rect x="218" y="160" width="94" height="80" rx="8" fill="#432b30" stroke="#d88b8b"/><text x="265" y="194" fill="#fff">Reject / fail</text><text x="265" y="211" fill="#fff">No answer</text><g stroke="#91b5c5" stroke-width="2" fill="none"><path d="M106 56v26m-4-5 4 5 4-5 M106 126v26m-4-5 4 5 4-5 M106 196v26m-4-5 4 5 4-5 M106 266v26m-4-5 4 5 4-5"/><path d="M200 104h65v56m-4-5 4 5 4-5 M200 174h18 M200 244h65v-4" stroke="#d88b8b"/></g><text x="160" y="375">Trace ID and audit events span execution</text></g></svg><figcaption>Figure 1. The application controls execution and verifies the result before release.</figcaption></figure>';
+ const downloads='<p>'+['core.py','test_core.py','gemini_demo.py'].map(name=>'<a class="text-link" href="'+path('downloads/agentic-core/'+name,base)+'" download>'+esc(name)+'</a>').join(' · ')+'</p>';
+ const references='<p>'+external('https://youtu.be/BKVDdL1InsA?t=93','Google Cloud Tech — The 4 layers of production AI agent engineering (Learn, Guard, Review, Score), Logan Hennessy, 1:33')+'</p><p>'+external('https://ai.google.dev/gemini-api/docs/structured-output','Gemini structured output documentation')+' · '+external('https://adk.dev/','Google ADK')+' · '+external('https://opentelemetry.io/docs/','OpenTelemetry')+'</p>';
+ const sections=p.sections.map(([heading,...blocks])=>{
   const anchor=heading.toLowerCase().normalize('NFKD').replace(/[^a-z0-9\s-]/g,'').trim().replace(/\s+/g,'-');
-  const paragraphs=String(paragraph).split(/\n\s*\n/).filter(Boolean).map(text=>'<p>'+esc(text.trim())+'</p>').join('');
-  return '<section class="blog-article-section" aria-labelledby="'+esc(anchor)+'"><h2 id="'+esc(anchor)+'">'+esc(heading)+'</h2>'+paragraphs+'</section>';
+  const content=blocks.map(block=>typeof block==='string'?block.split(/\n\s*\n/).filter(Boolean).map(t=>'<p>'+esc(t.trim())+'</p>').join(''):block.type==='code'?codeBlock(block.text):block.type==='diagram'?diagram:block.type==='downloads'?downloads:block.type==='refs'?references:block.type==='scope'?'<aside style="border-left:3px solid #7198ad;padding:1rem;margin:1.5rem 0;background:#ffffff08"><p>'+esc(block.text)+'</p></aside>':'').join('');
+  return '<section class="blog-article-section" aria-labelledby="'+esc(anchor)+'"><h2 id="'+esc(anchor)+'">'+esc(heading)+'</h2>'+content+'</section>';
  }).join('');
- const articleHeader='<header class="blog-article-header"><div class="site-container"><a class="back-link" href="'+path('blog/',base)+'">← Back to the blog</a><p class="blog-article-category">'+esc(p.category)+'</p><h1>'+esc(p.title)+'</h1><p class="blog-article-deck">'+esc(p.excerpt)+'</p><p class="blog-article-byline">By <strong>Mayo Racek</strong></p></div></header>';
- const downloads=p.slug==='agentic-core-building-a-reliable-agent-harness'?'<section class="blog-article-section"><h2>Reference source files and commands</h2><p><a class="text-link" href="'+path('downloads/agentic-core/core.py',base)+'" download>Download core.py</a> · <a class="text-link" href="'+path('downloads/agentic-core/test_core.py',base)+'" download>Download test_core.py</a></p><pre style="overflow-x:auto;white-space:pre;padding:1rem;border:1px solid #555;border-radius:8px"><code>python -m unittest -v\npython core.py</code></pre><h2>References and further reading</h2><p>'+external('https://youtu.be/BKVDdL1InsA','Google engineering video')+' · '+external('https://adk.dev/','Google ADK')+' · '+external('https://opentelemetry.io/docs/','OpenTelemetry')+'</p></section>':'';
- const articleBody='<div class="site-container"><div class="blog-article-content">'+sections+downloads+'<footer class="blog-article-footer"><a class="text-link" href="'+path('blog/',base)+'">← Back to the blog</a></footer></div></div>';
+ const minutes=Math.max(1,Math.ceil(p.sections.flat().filter(t=>typeof t==='string').join(' ').split(/\s+/).length/220));
+ const meta=p.date?' · Updated <time datetime="'+esc(p.date)+'">'+esc(new Intl.DateTimeFormat('en-GB',{dateStyle:'long',timeZone:'UTC'}).format(new Date(p.date)))+'</time> · '+minutes+' min read':'';
+ const articleHeader='<header class="blog-article-header"><div class="site-container"><a class="back-link" href="'+path('blog/',base)+'">← Back to the blog</a><p class="blog-article-category">'+esc(p.category)+'</p><h1>'+esc(p.title)+'</h1><p class="blog-article-deck">'+esc(p.excerpt)+'</p><p class="blog-article-byline">By <strong>Mayo Racek</strong>'+meta+'</p></div></header>';
+ const articleBody='<div class="site-container"><div class="blog-article-content">'+sections+'<footer class="blog-article-footer"><a class="text-link" href="'+path('blog/',base)+'">← Back to the blog</a></footer></div></div>';
  return shell({title:p.title,description:p.excerpt,body:'<article class="blog-article">'+articleHeader+articleBody+'</article>',active:'blog',base,canonical:'/blog/'+slug+'/',og:'article'});
 }
 
