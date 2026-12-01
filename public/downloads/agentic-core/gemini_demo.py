@@ -1,4 +1,4 @@
-"""Optional Gemini planner. No automatic function execution."""
+"""Gemini planner. No automatic function execution."""
 import argparse
 import json
 import os
@@ -22,20 +22,16 @@ def main():
             raw = args.proposal
         else:
             from google import genai
-            from google.genai import types
             if not args.question:
                 parser.error("Provide a question or --proposal")
             client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
-            response = client.models.generate_content(
-                model=os.environ["GEMINI_MODEL"],
-                contents=args.question,
-                config=types.GenerateContentConfig(
-                    system_instruction="Propose one action as JSON with string fields tool and country. Map revenue questions to revenue and a country code. For other requested actions describe the requested tool; the external harness decides authorization. Never execute anything.",
-                    response_mime_type="application/json",
-                    response_schema={"type":"OBJECT","properties":{"tool":{"type":"STRING"},"country":{"type":"STRING"}},"required":["tool","country"]},
-                ),
+            response = client.interactions.create(
+                model="gemini-3.8-flash",
+                input=args.question,
+                system_instruction="Propose one action as JSON with string fields tool and country. Map revenue questions to revenue and a country code. For other requested actions describe the requested tool; the external harness decides authorization. Never execute anything.",
+                response_format={"type":"text","mime_type":"application/json","schema":{"type":"object","properties":{"tool":{"type":"string"},"country":{"type":"string"}},"required":["tool","country"]}},
             )
-            raw = response.text
+            raw = response.output_text
         print(json.dumps(Harness().run([parse_proposal(raw)]), indent=2))
     except Exception as exc:
         print(json.dumps({"status":"failed","answer":None,"error_type":type(exc).__name__}))
