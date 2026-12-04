@@ -97,8 +97,10 @@ try:
   if page.locator("a.post-card").count()<1 or page.locator(".post-preview a,.post-preview[data-track-event]").count()!=0:
    errors.append("Expected published articles and no clickable placeholder previews")
   else:
+   expected=page.locator("a.post-card").first.get_attribute("href")
    page.locator("a.post-card").first.click()
-   if "start-with-the-problem" not in page.url:
+   page.wait_for_url("**"+expected)
+   if not page.url.endswith(expected):
     errors.append("Article card did not navigate")
   # Article reading experience: semantic headings, clear author, no section numbers.
   for width,height in [(390,844),(768,1024),(1366,900)]:

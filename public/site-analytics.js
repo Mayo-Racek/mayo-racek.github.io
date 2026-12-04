@@ -103,8 +103,19 @@
     return true;
   }
 
+  // Read-only preview of the event a link would raise. Used by the X-ray panel
+  // to label tracked elements; it never pushes to the data layer.
+  function describe(link) {
+    if (!(link instanceof Element) || !link.matches('a[href]') || link.hasAttribute('data-track-ignore')) return null;
+    return {
+      event: eventForLink(link),
+      actionId: idForLink(link),
+      actionLocation: token(link.getAttribute('data-track-location')) || actionLocation(link)
+    };
+  }
+
   // Public interface for explicit events raised only after successful form actions.
-  window.siteAnalytics = Object.freeze({ track });
+  window.siteAnalytics = Object.freeze({ track, describe });
 
   function actionLocation(node) {
     if (node.closest('.hero')) return 'hero';

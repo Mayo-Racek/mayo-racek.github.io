@@ -33,6 +33,8 @@ jobs:
           node --check src/lib/site.mjs
           node --check public/site-analytics.js
           node --check public/intake.js
+          node --check public/interactive.js
+          node --check public/xray.js
           node --check scripts/check-release.mjs
       - name: Build Astro
         run: npm run build

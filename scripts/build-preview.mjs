@@ -10,7 +10,7 @@ const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const output=path.join(root,'preview');
 fs.rmSync(output,{recursive:true,force:true});
 fs.mkdirSync(output,{recursive:true});
-for (const name of ['styles.css','site-analytics.js','intake.js','mayo-portrait-cropped.webp','favicon.svg','robots.txt','Mayo_Racek_CV.pdf']) {
+for (const name of ['styles.css','interactive.css','site-analytics.js','interactive.js','xray.js','intake.js','mayo-portrait-cropped.webp','favicon.svg','robots.txt','Mayo_Racek_CV.pdf']) {
   fs.copyFileSync(path.join(root,'public',name),path.join(output,name));
 }
 function write(route, fn) {
