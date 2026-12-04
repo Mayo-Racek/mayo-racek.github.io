@@ -142,3 +142,12 @@ Check: a home page view creates exactly one \`pageViewed\`; clicking **Read the 
 There are no GA4/GTM tags, analytics network calls, marketing pixels, cookies, storage writes or visitor identifiers in this implementation. Event collection and consent requirements must be designed and tested **before** connecting a vendor.
 
 If the contract is extended again, keep camelCase, document allowed values, differentiate intent from completed outcomes and avoid sensitive payloads. Do not silently reinterpret old events or change the contract to claim conversions that did not happen.
+
+## X-ray: the visitor-facing data layer viewer
+
+`public/xray.js` adds a "{ } dataLayer" button (and "See what this site tracks" in the footer) that opens a live, read-only panel of `window.dataLayer`.
+
+- It wraps `dataLayer.push` only to observe; pushed objects are unchanged and the schema stays v1.1.0.
+- "Highlight tracked elements" outlines links and form fields and shows, on hover, which event a click would raise. Labels come from the read-only `window.siteAnalytics.describe(link)`, which never pushes.
+- No network requests, cookies or browser storage. When the panel is open and the visitor follows a same-site link, navigation waits 0.7 s so the event is visible, and the URL fragment (`#xray=eventName.actionId`, sanitised to `[A-Za-z0-9_-]`) re-opens the panel on the next page. Fragments are never sent to the server and are removed with `history.replaceState`.
+- If a tag manager is added later, its own pushes (for example `gtag` arguments) will also appear in the panel.

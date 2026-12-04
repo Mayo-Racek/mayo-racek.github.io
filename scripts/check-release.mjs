@@ -20,6 +20,9 @@ for(const route of routes){
  must(html,'type="application/ld+json"','Structured data');
  must(html,'href="https://mayoracek.com/','Canonical URL');
  must(html,'site-analytics.js','First-party data layer script');
+ must(html,'interactive.js','Interactive layer script');
+ must(html,'xray.js','X-ray data layer viewer');
+ must(html,'interactive.css','Interactive layer stylesheet');
  absent(html,'/services/','Sales/service link');
  absent(html,'/projects/','Unfinished work link');
  absent(html,'/lab/aria/','Unfinished lab link');
@@ -166,7 +169,7 @@ for(const [route,html] of pages){
   if(!fs.existsSync(file))errors.push('Broken local link from /'+route+': '+target);
  }
 }
-const jsFiles=['site-analytics.js','intake.js'];
+const jsFiles=['site-analytics.js','intake.js','interactive.js','xray.js'];
 for(const filename of jsFiles){
  const file=path.join(dist,filename);
  if(!fs.existsSync(file)){errors.push('Missing '+filename);continue}
@@ -188,5 +191,15 @@ const intake=fs.existsSync(path.join(dist,'intake.js'))?read(path.join(dist,'int
 must(intake,'projectBriefEmailPrepared','Email intent only');
 absent(intake,"getElementById('copy-brief')",'Retired clipboard handler');
 must(intake,'projectBriefEmailPrepared','Mailto-only intent');
+const interactiveCss=path.join(dist,'interactive.css');
+if(!fs.existsSync(interactiveCss))errors.push('Interactive stylesheet missing');
+else for(const needle of ['prefers-reduced-motion','.xray-panel','.code-block','.article-toc'])must(read(interactiveCss),needle,'Interactive layer CSS');
+must(blog,'class="blog-filter"','Blog topic filter');
+must(analytics,'function describe(link)','Read-only X-ray link description');
+const agentic=page('blog/agentic-core-building-a-reliable-agent-harness/');
+must(agentic,'class="code-block"','Highlighted code blocks');
+must(agentic,'class="article-toc"','Article table of contents');
+must(agentic,'class="flow-diagram"','Animated execution diagram');
+absent(agentic,'<pre style=','Inline-styled code blocks');
 if(errors.length){console.error(errors.join('\n'));process.exitCode=1}
 else console.log('Blog release passed:',pages.size,'routes, unchanged data-layer contract, author identity, privacy, CV, and internal links.');
