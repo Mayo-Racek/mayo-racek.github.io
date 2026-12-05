@@ -31,6 +31,15 @@ node scripts/check-release.mjs
 
 See [Website Intent Map](docs/website-intent-map.md) for the purpose of page elements and the calls to action.
 
+### Search, social and AI discovery
+
+Everything below is generated from `src/lib/site.mjs`, so a new post updates it automatically:
+
+- **Structured data**: one linked JSON-LD graph per page (`Person`, `WebSite`, page type, `Blog`/`BlogPosting`, `BreadcrumbList`). Dates are only emitted when a post has a real `date`.
+- **Feeds**: `/rss.xml`, `/llms.txt` (site summary for AI assistants) and `/llms-full.txt` (full article text), built by `src/lib/feeds.mjs`.
+- **Sitemap**: `lastmod` comes from the post `date`; undated pages get none.
+- **Social previews**: `public/og/<slug>.jpg` (1200×630) and the app icons. After adding or renaming a post, run `python3 scripts/build-og-images.py` and commit the images. `check-release.mjs` fails if a page points to a missing preview.
+
 ## Data layer
 
 The site initializes a semantic, versioned window.dataLayer with pageViewed events and queues important user actions in public/site-analytics.js. No external analytics is enabled as part of this layer.
