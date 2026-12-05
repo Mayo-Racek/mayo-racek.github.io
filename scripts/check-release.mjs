@@ -66,7 +66,7 @@ try{
  if(JSON.stringify(itemList.map(n=>n.url))!==JSON.stringify(expected))errors.push('Collection schema contains missing or non-published articles');
  for(const p of posts){
   const route='blog/'+p.slug+'/';
-  const article=schemaNodes(page(route)).find(n=>n['@type']==='Article');
+  const article=schemaNodes(page(route)).find(n=>n['@type']==='BlogPosting');
   if(!article||article.headline!==p.title||article.mainEntityOfPage!=='https://mayoracek.com/'+route)errors.push('Article schema does not match visible content: '+route);
  }
  for(const [route,html] of pages){
@@ -111,7 +111,7 @@ absent(post,'SECTION 0','Unnecessary numbered section labels removed');
 absent(post,'FIELD NOTE','Redundant article type label removed');
 absent(post,'class="tiny-number"','Legacy article numbering markup removed');
 for(const heading of ['Define the contract before choosing tools','Trace the full system, not just the dashboard','Make verification part of delivery'])must(post,heading,'Meaningful editorial heading');
-must(post,'"@type":"Article"','Article JSON-LD');
+must(post,'"@type":"BlogPosting"','BlogPosting JSON-LD');
 must(post,'"@type":"BreadcrumbList"','Article breadcrumb JSON-LD');
 must(post,'A request is not yet a problem statement','Real full-length article');
 absent(post,'contact-band','Removed article sales CTA');
@@ -201,5 +201,27 @@ must(agentic,'class="code-block"','Highlighted code blocks');
 must(agentic,'class="article-toc"','Article table of contents');
 must(agentic,'class="flow-diagram"','Animated execution diagram');
 absent(agentic,'<pre style=','Inline-styled code blocks');
+// SEO / GEO: one doctype, large social previews that exist, feeds and app metadata.
+for(const [route,html] of pages){
+ if((html.match(/<!doctype html>/gi)||[]).length!==1)errors.push('Exactly one doctype required: '+route);
+ const og=html.match(/<meta property="og:image" content="https:\/\/mayoracek\.com\/([^"]+)"/);
+ if(!og||!fs.existsSync(path.join(dist,og[1])))errors.push('Missing social preview image: '+route);
+ must(html,'name="twitter:card" content="summary_large_image"','Large social card '+route);
+ must(html,'max-image-preview:large','Large image previews allowed '+route);
+ must(html,'rel="alternate" type="application/rss+xml"','RSS discovery '+route);
+ must(html,'rel="manifest"','Web app manifest '+route);
+ must(html,'rel="me" href="https://github.com/Mayo-Racek"','Identity links '+route);
+ must(html,'class="footer-col footer-col-writing"','Footer latest writing '+route);
+ const nodes=schemaNodes(html);
+ if(!nodes.some(n=>n['@type']==='WebSite'))errors.push('WebSite node missing: '+route);
+ if(route&&!nodes.some(n=>n['@type']==='BreadcrumbList'))errors.push('Breadcrumbs missing: '+route);
+ const person=nodes.find(n=>n['@type']==='Person');
+ if(!person||!person.image||!person.description)errors.push('Person entity incomplete: '+route);
+}
+for(const feed of ['rss.xml','llms.txt','llms-full.txt','site.webmanifest','apple-touch-icon.png','icon-192.png','icon-512.png'])if(!fs.existsSync(path.join(dist,feed)))errors.push('Missing '+feed);
+if(fs.existsSync(path.join(dist,'rss.xml'))){const rss=read(path.join(dist,'rss.xml'));for(const p of posts)must(rss,'<link>https://mayoracek.com/blog/'+p.slug+'/</link>','RSS item');for(const preview of articlePreviews)absent(rss,preview.title,'Preview not in RSS');}
+if(fs.existsSync(path.join(dist,'llms.txt'))){const llms=read(path.join(dist,'llms.txt'));for(const p of posts)must(llms,'https://mayoracek.com/blog/'+p.slug+'/','llms.txt article');for(const preview of articlePreviews)absent(llms,preview.title,'Preview not in llms.txt');}
+if(fs.existsSync(path.join(dist,'llms-full.txt'))){const full=read(path.join(dist,'llms-full.txt'));for(const p of posts)must(full,'# '+p.title,'llms-full.txt article');}
+for(const p of posts.filter(p=>p.date))must(sitemapXml,'<loc>https://mayoracek.com/blog/'+p.slug+'/</loc><lastmod>'+p.date,'Sitemap lastmod');
 if(errors.length){console.error(errors.join('\n'));process.exitCode=1}
 else console.log('Blog release passed:',pages.size,'routes, unchanged data-layer contract, author identity, privacy, CV, and internal links.');

@@ -197,7 +197,16 @@ function socialLinks(location){
 }
 
 function header(active,base){return '<header class="site-header"><div class="site-container header-inner"><a href="'+path('',base)+'" class="brand" aria-label="Mayo Racek, homepage"><img class="brand-icon" src="'+path('favicon.svg',base)+'?v=3" width="28" height="28" alt="" aria-hidden="true"/><strong>Mayo Racek</strong></a><nav class="site-nav" id="primary-navigation" aria-label="Main navigation">'+navLink('about/','About',active,base)+navLink('blog/','Blog',active,base)+navLink('contact/','Contact',active,base)+'</nav><button class="menu-toggle" type="button" aria-label="Toggle menu" aria-expanded="false" aria-controls="primary-navigation"><span></span><span></span><span></span></button></div></header>';}
-function footer(base){return '<footer class="site-footer"><div class="site-container footer-top"><div><a class="brand" href="'+path('',base)+'"><img class="brand-icon" src="'+path('favicon.svg',base)+'?v=3" width="28" height="28" alt="" aria-hidden="true"/><strong>Mayo Racek</strong></a><p>Data engineering, analytics and AI.</p></div><div class="footer-links"><a href="'+path('about/',base)+'">About</a><a href="'+path('blog/',base)+'">Blog</a><a href="'+path('resume/',base)+'">Resume</a><a href="'+path('contact/',base)+'">Contact</a></div><div class="footer-social">'+socialLinks('footer')+'</div></div><div class="site-container footer-bottom"><span>© '+new Date().getFullYear()+' Mayo Racek</span><span>Based in Slovakia · Working internationally</span><button class="xray-footer-toggle" type="button" data-xray-open hidden>See what this site tracks <span aria-hidden="true">{ }</span></button></div></footer>';}
+function footer(base,active){
+ const col=(title,inner,cls='')=>'<div class="footer-col'+(cls?' '+cls:'')+'"><p class="footer-heading">'+title+'</p>'+inner+'</div>';
+ const explore='<nav class="footer-links" aria-label="Footer">'+[['about/','About'],['blog/','Blog'],['resume/','Resume'],['contact/','Contact']].map(([href,label])=>'<a href="'+path(href,base)+'"'+'>'+label+'</a>').join('')+'</nav>';
+ const writing='<ul class="footer-writing">'+posts.slice(0,3).map(p=>'<li><a href="'+path('blog/'+p.slug+'/',base)+'"><span class="footer-writing-cat">'+esc(p.category)+'</span><span class="footer-writing-title">'+esc(p.title)+'</span></a></li>').join('')+'</ul>';
+ const connect='<div class="footer-social">'+socialLinks('footer')+'</div>';
+ return '<footer class="site-footer"><div class="site-container footer-main">'+
+  '<div class="footer-brand"><a class="brand" href="'+path('',base)+'"><img class="brand-icon" src="'+path('favicon.svg',base)+'?v=3" width="28" height="28" alt="" aria-hidden="true"/><strong>Mayo Racek</strong></a><p>Data engineering, analytics and AI. Notes on measurement architecture, cloud data and trustworthy AI systems.</p><p class="footer-location"><span class="footer-dot" aria-hidden="true"></span>Based in Slovakia · Working internationally</p></div>'+
+  col('Explore',explore,'footer-col-explore')+col('Latest writing',writing,'footer-col-writing')+col('Connect',connect,'footer-col-connect')+
+  '</div><div class="site-container footer-bottom"><span>© '+new Date().getFullYear()+' Mayo Racek</span><span class="footer-bottom-links"><a href="'+path('rss.xml',base)+'" data-track-ignore>RSS</a><button class="xray-footer-toggle" type="button" data-xray-open hidden>See what this site tracks <span aria-hidden="true">{ }</span></button><a class="footer-back-top" href="#main-content" data-track-ignore>Back to top <span aria-hidden="true">↑</span></a></span></div></footer>';
+}
 function shell({title,description,body,active='home',base='/',canonical='',og='website'}){
   const fullTitle= title==='Home'?'Mayo Racek | Data Engineering, Analytics & AI Blog':`${title} | Mayo Racek`;
   const metaDesc=description||'Notes and technical articles by Mayo Racek on data engineering, measurement, analytics and responsible AI.';
@@ -211,28 +220,63 @@ function shell({title,description,body,active='home',base='/',canonical='',og='w
   const dataLayerInit = '<script>window.dataLayer=window.dataLayer||[];window.dataLayer.push('+JSON.stringify(pageEvent).replace(/</g,'\\u003c')+');</script>';
   const homeUrl='https://mayoracek.com/';
   const personId=homeUrl+'#person';
-  const structured=[{
-    '@type':'Person','@id':personId,name:profile.name,url:homeUrl,jobTitle:profile.role,
-    sameAs:socialProfiles.map(item=>item[3]),
-    knowsAbout:['Data engineering','Digital measurement','BigQuery','Analytics engineering','Artificial intelligence','Agentic automation']
-  }];
-  if(canonical==='/' || canonical==='')structured.push({'@type':'WebSite','@id':homeUrl+'#website',url:homeUrl,name:'Mayo Racek',inLanguage:'en'});
-  if(canonical==='/about/')structured.push({'@type':'ProfilePage',name:'About Mayo Racek',url:fullUrl,mainEntity:{'@id':personId}});
-  if(canonical==='/blog/')structured.push({'@type':'CollectionPage','@id':fullUrl+'#collection',url:fullUrl,name:'Blog',inLanguage:'en',mainEntity:{'@type':'ItemList',itemListElement:posts.map((p,i)=>({'@type':'ListItem',position:i+1,url:homeUrl+'blog/'+p.slug+'/'}))}});
+  const websiteId=homeUrl+'#website';
+  const blogId=homeUrl+'blog/#blog';
   const article=posts.find(item=>canonical==='/blog/'+item.slug+'/');
-  if(article){
-    structured.push({'@type':'Article',headline:article.title,description:article.excerpt,mainEntityOfPage:fullUrl,
-      inLanguage:'en',author:{'@id':personId},publisher:{'@id':personId},articleSection:article.category,...(article.date?{dateModified:article.date}:{})});
-    structured.push({'@type':'BreadcrumbList',itemListElement:[
-      {'@type':'ListItem',position:1,name:'Home',item:homeUrl},
-      {'@type':'ListItem',position:2,name:'Blog',item:homeUrl+'blog/'},
-      {'@type':'ListItem',position:3,name:article.title,item:fullUrl}
-    ]});
+  const ogImage=homeUrl+'og/'+(article?article.slug:'default')+'.jpg';
+  const ogImageAlt=article?article.title+' by Mayo Racek':'Mayo Racek, Data & AI Solutions Architect';
+  const pageNames={'/about/':'About','/blog/':'Blog','/resume/':'Resume','/contact/':'Contact'};
+  const crumbs=noindex||pagePath==='/'?[]:[{name:'Home',item:homeUrl},...(article?[{name:'Blog',item:homeUrl+'blog/'},{name:article.title,item:fullUrl}]:[{name:pageNames[pagePath]||title,item:fullUrl}])];
+  const words=text=>String(text).split(/\s+/).filter(Boolean).length;
+  const structured=[
+    {'@type':'Person','@id':personId,name:profile.name,url:homeUrl,
+     image:{'@type':'ImageObject','@id':homeUrl+'#portrait',url:homeUrl+'mayo-profile.png',width:1254,height:1254,caption:'Mayo Racek'},
+     jobTitle:profile.role,
+     description:'Data & AI Solutions Architect based in Slovakia with more than 17 years in measurement architecture, cloud data engineering, analytics and applied AI.',
+     homeLocation:{'@type':'Country',name:'Slovakia'},
+     worksFor:{'@type':'Organization',name:'Powerful Data s.r.o.'},
+     alumniOf:{'@type':'CollegeOrUniversity',name:'City University of Seattle'},
+     sameAs:socialProfiles.map(item=>item[3]),
+     knowsAbout:['Measurement architecture','Google Analytics 4','Google Tag Manager','Server-side tagging','Consent management','Data engineering','BigQuery','Dataform','Analytics engineering','Data quality','Looker Studio','Python','Google Cloud','AI agents','Agentic automation','AI governance']},
+    {'@type':'WebSite','@id':websiteId,url:homeUrl,name:'Mayo Racek',alternateName:['mayoracek.com','Mayo Racek Blog'],
+     description:'Articles and notes by Mayo Racek on measurement architecture, data engineering, analytics and applied AI.',
+     inLanguage:'en',publisher:{'@id':personId},author:{'@id':personId}}
+  ];
+  if(!noindex){
+    const pageType=article?'WebPage':pagePath==='/about/'?'ProfilePage':pagePath==='/blog/'?'CollectionPage':pagePath==='/contact/'?'ContactPage':'WebPage';
+    const webPage={'@type':pageType,'@id':fullUrl+'#webpage',url:fullUrl,name:fullTitle,description:metaDesc,inLanguage:'en',
+      isPartOf:{'@id':websiteId},primaryImageOfPage:{'@type':'ImageObject',url:ogImage,width:1200,height:630},
+      ...(crumbs.length?{breadcrumb:{'@id':fullUrl+'#breadcrumb'}}:{})};
+    if(pagePath==='/')Object.assign(webPage,{about:{'@id':personId}});
+    if(pagePath==='/about/')Object.assign(webPage,{name:'About Mayo Racek',mainEntity:{'@id':personId}});
+    if(pagePath==='/resume/')Object.assign(webPage,{about:{'@id':personId},mainEntity:{'@id':personId}});
+    if(pagePath==='/contact/')Object.assign(webPage,{about:{'@id':personId}});
+    if(pagePath==='/blog/')Object.assign(webPage,{'@id':fullUrl+'#collection',name:'Blog',
+      mainEntity:{'@type':'ItemList',itemListElement:posts.map((p,i)=>({'@type':'ListItem',position:i+1,url:homeUrl+'blog/'+p.slug+'/',name:p.title}))}});
+    structured.push(webPage);
+    if(pagePath==='/blog/'||article)structured.push({'@type':'Blog','@id':blogId,url:homeUrl+'blog/',name:'Mayo Racek Blog',
+      description:'Practical articles on measurement, cloud data engineering and trustworthy AI systems.',inLanguage:'en',
+      author:{'@id':personId},publisher:{'@id':personId},isPartOf:{'@id':websiteId},
+      blogPost:posts.map(p=>({'@id':homeUrl+'blog/'+p.slug+'/#article'}))});
+    if(article){
+      const text=article.sections.flatMap(([heading,...blocks])=>[heading,...blocks.map(b=>typeof b==='string'?b:b.type==='scope'?b.text:'')]).join(' ');
+      structured.push({'@type':'BlogPosting','@id':fullUrl+'#article',headline:article.title,description:article.excerpt,url:fullUrl,mainEntityOfPage:fullUrl,
+        image:[ogImage],inLanguage:'en',
+        author:{'@type':'Person','@id':personId,name:profile.name,url:homeUrl+'about/'},publisher:{'@id':personId},
+        isPartOf:{'@id':blogId},articleSection:article.category,wordCount:words(text),
+        ...(article.date?{dateModified:article.date}:{})});
+    }
+    if(crumbs.length)structured.push({'@type':'BreadcrumbList','@id':fullUrl+'#breadcrumb',
+      itemListElement:crumbs.map((c,i)=>({'@type':'ListItem',position:i+1,name:c.name,item:c.item}))});
   }
   const jsonLd='<script type="application/ld+json">'+JSON.stringify({'@context':'https://schema.org','@graph':structured}).replace(/</g,'\\u003c')+'</script>';
   const heroImagePreload=title==='Home'?'<link rel="preload" as="image" href="'+path('mayo-portrait-cropped.webp',base)+'" fetchpriority="high"/>':'';
 
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><meta name="color-scheme" content="dark"/><meta name="theme-color" content="#191B1F"/><meta name="description" content="${esc(metaDesc)}"/>${noindex?'<meta name="robots" content="noindex, follow"/>':''}<meta property="og:type" content="${esc(og)}"/><meta property="og:title" content="${esc(fullTitle)}"/><meta property="og:description" content="${esc(metaDesc)}"/><meta property="og:url" content="${esc(fullUrl)}"/><link rel="canonical" href="${esc(fullUrl)}"/>${heroImagePreload}<meta name="twitter:card" content="summary"/><meta name="twitter:creator" content="@MayoRacek"/>${jsonLd}${dataLayerInit}<link rel="icon" href="${path('favicon.svg',base)}?v=3" type="image/svg+xml"/><link rel="stylesheet" href="${path('styles.css',base)}"/><link rel="stylesheet" href="${path('interactive.css',base)}"/><title>${esc(fullTitle)}</title></head><body><a class="skip-link" href="#main-content">Skip to content</a>${header(active,base)}<main id="main-content">${body}</main>${footer(base)}<script defer src="${path('site-analytics.js',base)}"></script><script defer src="${path('interactive.js',base)}"></script><script defer src="${path('xray.js',base)}"></script><script>(function(){const b=document.querySelector('.menu-toggle');const n=document.querySelector('.site-nav');if(b&&n){const close=()=>{b.setAttribute('aria-expanded','false');n.classList.remove('open')};b.addEventListener('click',()=>{const open=b.getAttribute('aria-expanded')!=='true';b.setAttribute('aria-expanded',String(open));n.classList.toggle('open',open)});n.querySelectorAll('a').forEach(a=>a.addEventListener('click',close));document.addEventListener('keydown',e=>{if(e.key==='Escape'){close();b.focus()}});document.addEventListener('click',e=>{if(!b.contains(e.target)&&!n.contains(e.target))close()})}})();</script></body></html>`;
+  const articleMeta=article?'<meta property="article:author" content="'+homeUrl+'about/"/><meta property="article:section" content="'+esc(article.category)+'"/>'+(article.date?'<meta property="article:modified_time" content="'+esc(article.date)+'"/>':''):'';
+  const relMe=socialProfiles.map(item=>'<link rel="me" href="'+esc(item[3])+'"/>').join('');
+  const robots=noindex?'<meta name="robots" content="noindex, follow"/>':'<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1"/>';
+  const canonicalTag=noindex?'':'<link rel="canonical" href="'+esc(fullUrl)+'"/>';
+  return `<html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>${esc(fullTitle)}</title><meta name="description" content="${esc(metaDesc)}"/><meta name="author" content="Mayo Racek"/>${robots}${canonicalTag}<meta name="color-scheme" content="dark"/><meta name="theme-color" content="#191B1F"/><meta property="og:type" content="${esc(og)}"/><meta property="og:site_name" content="Mayo Racek"/><meta property="og:locale" content="en_US"/><meta property="og:title" content="${esc(fullTitle)}"/><meta property="og:description" content="${esc(metaDesc)}"/><meta property="og:url" content="${esc(fullUrl)}"/><meta property="og:image" content="${ogImage}"/><meta property="og:image:type" content="image/jpeg"/><meta property="og:image:width" content="1200"/><meta property="og:image:height" content="630"/><meta property="og:image:alt" content="${esc(ogImageAlt)}"/>${articleMeta}<meta name="twitter:card" content="summary_large_image"/><meta name="twitter:site" content="@MayoRacek"/><meta name="twitter:creator" content="@MayoRacek"/><meta name="twitter:image" content="${ogImage}"/><meta name="twitter:image:alt" content="${esc(ogImageAlt)}"/>${heroImagePreload}${jsonLd}${dataLayerInit}<link rel="icon" href="${path('favicon.svg',base)}?v=3" type="image/svg+xml"/><link rel="icon" href="${path('icon-192.png',base)}" type="image/png" sizes="192x192"/><link rel="apple-touch-icon" href="${path('apple-touch-icon.png',base)}"/><link rel="manifest" href="${path('site.webmanifest',base)}"/><link rel="alternate" type="application/rss+xml" title="Mayo Racek Blog" href="${homeUrl}rss.xml"/>${relMe}<link rel="stylesheet" href="${path('styles.css',base)}"/><link rel="stylesheet" href="${path('interactive.css',base)}"/></head><body><a class="skip-link" href="#main-content">Skip to content</a>${header(active,base)}<main id="main-content">${body}</main>${footer(base,active)}<script defer src="${path('site-analytics.js',base)}"></script><script defer src="${path('interactive.js',base)}"></script><script defer src="${path('xray.js',base)}"></script><script>(function(){const b=document.querySelector('.menu-toggle');const n=document.querySelector('.site-nav');if(b&&n){const close=()=>{b.setAttribute('aria-expanded','false');n.classList.remove('open')};b.addEventListener('click',()=>{const open=b.getAttribute('aria-expanded')!=='true';b.setAttribute('aria-expanded',String(open));n.classList.toggle('open',open)});n.querySelectorAll('a').forEach(a=>a.addEventListener('click',close));document.addEventListener('keydown',e=>{if(e.key==='Escape'){close();b.focus()}});document.addEventListener('click',e=>{if(!b.contains(e.target)&&!n.contains(e.target))close()})}})();</script></body></html>`;
 }
 
 export const articlePreviews = [
