@@ -35,6 +35,8 @@ jobs:
           node --check public/intake.js
           node --check public/interactive.js
           node --check public/xray.js
+          node --check public/consent.js
+          node --check public/aether.js
           node --check scripts/check-release.mjs
       - name: Build Astro
         run: npm run build

@@ -223,5 +223,19 @@ if(fs.existsSync(path.join(dist,'rss.xml'))){const rss=read(path.join(dist,'rss.
 if(fs.existsSync(path.join(dist,'llms.txt'))){const llms=read(path.join(dist,'llms.txt'));for(const p of posts)must(llms,'https://www.mayoracek.com/blog/'+p.slug+'/','llms.txt article');for(const preview of articlePreviews)absent(llms,preview.title,'Preview not in llms.txt');}
 if(fs.existsSync(path.join(dist,'llms-full.txt'))){const full=read(path.join(dist,'llms-full.txt'));for(const p of posts)must(full,'# '+p.title,'llms-full.txt article');}
 for(const p of posts.filter(p=>p.date))must(sitemapXml,'<loc>https://www.mayoracek.com/blog/'+p.slug+'/</loc><lastmod>'+p.date,'Sitemap lastmod');
+// Measurement stays off until the collector is live; when on, it must be consent-gated.
+const measurementOn=process.env.MR_MEASUREMENT==='on';
+for(const [route,html] of pages){
+ if(!measurementOn){absent(html,'consent.js','Consent banner while measurement is off '+route);absent(html,'aether.js','aether.js while measurement is off '+route);absent(html,"gtag('consent'",'Consent bootstrap while measurement is off '+route);}
+ else{must(html,"gtag('consent','default'",'Consent Mode default '+route);if(html.indexOf("gtag('consent','default'")>html.indexOf('"event":"pageViewed"'))errors.push('Consent default must precede the page view: '+route);must(html,'aether.js','aether.js '+route);must(html,'data-consent-open','Cookie settings link '+route);}
+}
+for(const file of ['consent.js','aether.js'])if(!fs.existsSync(path.join(dist,file)))errors.push('Missing '+file);
+const consentJs=read(path.join(dist,'consent.js')),aetherJs=read(path.join(dist,'aether.js'));
+for(const m of consentJs.matchAll(/document\.cookie\s*=\s*([A-Za-z_'"]+)/g))if(m[1]!=='COOKIE')errors.push('consent.js may only write the mr_consent cookie');
+if(/localStorage|sessionStorage|sendBeacon|fetch\s*\(|XMLHttpRequest/.test(consentJs))errors.push('consent.js must not send data or use web storage');
+for(const needle of ["includes('C0002')","window.addEventListener('mrconsentchange'","writeCookie(AID, '', 0)","if (!ENDPOINT) return"])must(aetherJs,needle,'aether.js consent gate');
+if(/localStorage|sessionStorage|XMLHttpRequest/.test(aetherJs))errors.push('aether.js must not use web storage or XHR');
+for(const group of ['C0002','C0003','C0004'])must(consentJs,group,'Consent group mapping');
+for(const signal of ['analytics_storage','ad_user_data','ad_personalization','functionality_storage'])must(consentJs,signal,'Consent Mode v2 signal');
 if(errors.length){console.error(errors.join('\n'));process.exitCode=1}
 else console.log('Blog release passed:',pages.size,'routes, unchanged data-layer contract, author identity, privacy, CV, and internal links.');

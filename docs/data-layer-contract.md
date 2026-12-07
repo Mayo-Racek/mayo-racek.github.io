@@ -151,3 +151,31 @@ If the contract is extended again, keep camelCase, document allowed values, diff
 - "Highlight tracked elements" outlines links and form fields and shows, on hover, which event a click would raise. Labels come from the read-only `window.siteAnalytics.describe(link)`, which never pushes.
 - No network requests, cookies or browser storage. When the panel is open and the visitor follows a same-site link, navigation waits 0.7 s so the event is visible, and the URL fragment (`#xray=eventName.actionId`, sanitised to `[A-Za-z0-9_-]`) re-opens the panel on the next page. Fragments are never sent to the server and are removed with `history.replaceState`.
 - If a tag manager is added later, its own pushes (for example `gtag` arguments) will also appear in the panel.
+
+## Consent (consent.js) and first-party measurement (aether.js)
+
+Both are **off** until the collector is live (`measurement.enabled` in `src/lib/site.mjs`). With it off, no banner, cookie, SDK or request reaches the page; `check-release.mjs` enforces this. Local test build: `MR_MEASUREMENT=on MR_COLLECT_ENDPOINT=http://localhost:4330/e npm run build`.
+
+### Consent groups and Google Consent Mode v2
+
+| Group | Meaning | Consent Mode signals | Used now |
+|---|---|---|---|
+| C0001 | Strictly necessary (always on) | `security_storage` | yes: the `mr_consent` cookie |
+| C0002 | Performance / analytics | `analytics_storage` | yes: aether.js |
+| C0003 | Functional | `functionality_storage`, `personalization_storage` | no |
+| C0004 | Targeting / advertising | `ad_storage`, `ad_user_data`, `ad_personalization` | no |
+
+- An inline script in `<head>` runs before the page view: `gtag('consent','default', …all denied…, wait_for_update: 500)`, then `gtag('consent','update', …)` if a stored choice exists.
+- Data layer events (consent schema 1.0.0):
+  - `consentDefault` on every page: `consent.activeGroups` (OneTrust-style string, e.g. `,C0001,C0002,`), `consent.source` (`default` | `stored`).
+  - `consentUpdated` after a choice: `consent.activeGroups`, `consent.action` (`acceptAll` | `rejectAll` | `custom`), `consent.source` (`banner` | `preferences`).
+- Cookie `mr_consent` (strictly necessary, 180 days): `v` (consent version), `g` (granted groups), `t` (unix time). Raising `consentVersion` asks everyone again.
+- Global Privacy Control keeps C0004 off.
+- "Cookie settings" in the footer reopens the preferences at any time.
+
+### aether.js
+
+- Starts only when C0002 is granted, then replays the current page's allow-listed data layer events and observes new ones. When consent is withdrawn, it stops and deletes its cookies.
+- Cookies after consent: `mr_aid` (random pseudonymous browser ID, 13 months) and `mr_sid` (session, 30 minutes sliding).
+- Adds `pageEngagement` (engagement schema 1.0.0): `engagement.engagedMs` (Engaged Attention Time: visible, focused and active within the last 10 s) and `engagement.maxScrollPct`, sent on `pagehide`.
+- Batches are sent with `navigator.sendBeacon` as `text/plain` JSON to the collector: `{v, sdk, aid, sid, newSession, sentAt, consent, page:{path, referrerHost, viewport, language}, events:[{name, ts, data}]}`. The referrer is reduced to an external host; same-site referrers are dropped.
