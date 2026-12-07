@@ -1,6 +1,6 @@
 # Mayo Racek — Engineering Portfolio
 
-Source for [mayoracek.com](https://mayoracek.com), a professional portfolio about solving real data and automation problems.
+Source for [mayoracek.com](https://www.mayoracek.com), a professional portfolio about solving real data and automation problems.
 
 **Positioning:** Data & AI Solutions Architect.
 **Site:** Astro 4, static GitHub Pages deployment, plain CSS and small first-party scripts.

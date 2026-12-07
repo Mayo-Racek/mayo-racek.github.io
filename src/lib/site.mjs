@@ -210,7 +210,7 @@ function footer(base,active){
 function shell({title,description,body,active='home',base='/',canonical='',og='website'}){
   const fullTitle= title==='Home'?'Mayo Racek | Data Engineering, Analytics & AI Blog':`${title} | Mayo Racek`;
   const metaDesc=description||'Notes and technical articles by Mayo Racek on data engineering, measurement, analytics and responsible AI.';
-  const fullUrl=`https://mayoracek.com${title==='Page not found'?'/404/':canonical||'/'}`;
+  const fullUrl=`https://www.mayoracek.com${title==='Page not found'?'/404/':canonical||'/'}`;
   const noindex = title==='Page not found';
   const pagePath = title==='Page not found'?'/404/':canonical||'/';
   const segments = pagePath.split('/').filter(Boolean);
@@ -218,7 +218,7 @@ function shell({title,description,body,active='home',base='/',canonical='',og='w
   const pageEvent = {event:'pageViewed',schemaVersion:'1.1.0',page:{pageType,pagePath,pageTitle:title,language:'en',canonicalUrl:fullUrl},activity:{name:'viewPage',category:'navigation',status:'observed'}};
   // Data layer messages remain local until a separately governed collection integration is added.
   const dataLayerInit = '<script>window.dataLayer=window.dataLayer||[];window.dataLayer.push('+JSON.stringify(pageEvent).replace(/</g,'\\u003c')+');</script>';
-  const homeUrl='https://mayoracek.com/';
+  const homeUrl='https://www.mayoracek.com/';
   const personId=homeUrl+'#person';
   const websiteId=homeUrl+'#website';
   const blogId=homeUrl+'blog/#blog';

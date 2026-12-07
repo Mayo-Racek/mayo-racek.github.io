@@ -9,7 +9,7 @@ const lastmodByPath = Object.fromEntries(posts.filter((p) => p.date).map((p) => 
 const newestPost = posts.map((p) => p.date).filter(Boolean).sort().pop();
 
 export default defineConfig({
-  site: "https://mayoracek.com",
+  site: "https://www.mayoracek.com",
   integrations: [mdx(), sitemap({
     filter: (page) => {
       const pathname = new URL(page).pathname;

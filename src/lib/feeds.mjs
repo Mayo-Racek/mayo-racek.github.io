@@ -3,7 +3,7 @@
  *  Only published posts are included; previews and undated facts are never invented. */
 import { posts, profile } from './site.mjs';
 
-const SITE = 'https://mayoracek.com/';
+const SITE = 'https://www.mayoracek.com/';
 const xml = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]));
 const postUrl = post => SITE + 'blog/' + post.slug + '/';
 const rfc822 = date => new Date(date + 'T00:00:00Z').toUTCString();
