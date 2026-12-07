@@ -18,7 +18,7 @@ for(const route of routes){
  if((html.match(/"event":"pageViewed"/g)||[]).length!==1)errors.push('Exactly one initial pageViewed at /'+route);
  must(html,'"schemaVersion":"1.1.0"','Unchanged first-party event schema');
  must(html,'type="application/ld+json"','Structured data');
- must(html,'href="https://mayoracek.com/','Canonical URL');
+ must(html,'href="https://www.mayoracek.com/','Canonical URL');
  must(html,'site-analytics.js','First-party data layer script');
  must(html,'interactive.js','Interactive layer script');
  must(html,'xray.js','X-ray data layer viewer');
@@ -62,24 +62,24 @@ const schemaNodes=(html)=>[...html.matchAll(/<script type="application\/ld\+json
 try{
  const nodes=schemaNodes(blog);
  const itemList=nodes.find(n=>n['@type']==='CollectionPage')?.mainEntity?.itemListElement||[];
- const expected=posts.map(p=>'https://mayoracek.com/blog/'+p.slug+'/');
+ const expected=posts.map(p=>'https://www.mayoracek.com/blog/'+p.slug+'/');
  if(JSON.stringify(itemList.map(n=>n.url))!==JSON.stringify(expected))errors.push('Collection schema contains missing or non-published articles');
  for(const p of posts){
   const route='blog/'+p.slug+'/';
   const article=schemaNodes(page(route)).find(n=>n['@type']==='BlogPosting');
-  if(!article||article.headline!==p.title||article.mainEntityOfPage!=='https://mayoracek.com/'+route)errors.push('Article schema does not match visible content: '+route);
+  if(!article||article.headline!==p.title||article.mainEntityOfPage!=='https://www.mayoracek.com/'+route)errors.push('Article schema does not match visible content: '+route);
  }
  for(const [route,html] of pages){
-  const canon='<link rel="canonical" href="https://mayoracek.com/'+route+'"';
+  const canon='<link rel="canonical" href="https://www.mayoracek.com/'+route+'"';
   must(html,canon,'Exact canonical '+route);
   if(!schemaNodes(html).some(n=>n['@type']==='Person'&&n.sameAs.includes('https://bsky.app/profile/mayoracek.bsky.social')))errors.push('Missing consistent author identity: '+route);
  }
 }catch(error){errors.push('Structured data validation failed: '+error.message)}
 const sitemapFiles=fs.readdirSync(dist).filter(n=>/^sitemap.*\.xml$/.test(n));
 const sitemapXml=sitemapFiles.map(n=>read(path.join(dist,n))).join('\n');
-for(const route of routes)must(sitemapXml,'<loc>https://mayoracek.com/'+route+'</loc>','Published route in sitemap');
+for(const route of routes)must(sitemapXml,'<loc>https://www.mayoracek.com/'+route+'</loc>','Published route in sitemap');
 for(const preview of articlePreviews)absent(sitemapXml,preview.title,'Preview not published');
-must(read(path.join(dist,'robots.txt')),'Sitemap: https://mayoracek.com/sitemap-index.xml','Sitemap discovery');
+must(read(path.join(dist,'robots.txt')),'Sitemap: https://www.mayoracek.com/sitemap-index.xml','Sitemap discovery');
 absent(home,'status-label','Duplicate article card status removed');
 must(home,'start-with-the-problem','Real published article');
 must(home,'fetchpriority="high"','Hero portrait image priority');
@@ -204,7 +204,7 @@ absent(agentic,'<pre style=','Inline-styled code blocks');
 // SEO / GEO: one doctype, large social previews that exist, feeds and app metadata.
 for(const [route,html] of pages){
  if((html.match(/<!doctype html>/gi)||[]).length!==1)errors.push('Exactly one doctype required: '+route);
- const og=html.match(/<meta property="og:image" content="https:\/\/mayoracek\.com\/([^"]+)"/);
+ const og=html.match(/<meta property="og:image" content="https:\/\/www\.mayoracek\.com\/([^"]+)"/);
  if(!og||!fs.existsSync(path.join(dist,og[1])))errors.push('Missing social preview image: '+route);
  must(html,'name="twitter:card" content="summary_large_image"','Large social card '+route);
  must(html,'max-image-preview:large','Large image previews allowed '+route);
@@ -219,9 +219,9 @@ for(const [route,html] of pages){
  if(!person||!person.image||!person.description)errors.push('Person entity incomplete: '+route);
 }
 for(const feed of ['rss.xml','llms.txt','llms-full.txt','site.webmanifest','apple-touch-icon.png','icon-192.png','icon-512.png'])if(!fs.existsSync(path.join(dist,feed)))errors.push('Missing '+feed);
-if(fs.existsSync(path.join(dist,'rss.xml'))){const rss=read(path.join(dist,'rss.xml'));for(const p of posts)must(rss,'<link>https://mayoracek.com/blog/'+p.slug+'/</link>','RSS item');for(const preview of articlePreviews)absent(rss,preview.title,'Preview not in RSS');}
-if(fs.existsSync(path.join(dist,'llms.txt'))){const llms=read(path.join(dist,'llms.txt'));for(const p of posts)must(llms,'https://mayoracek.com/blog/'+p.slug+'/','llms.txt article');for(const preview of articlePreviews)absent(llms,preview.title,'Preview not in llms.txt');}
+if(fs.existsSync(path.join(dist,'rss.xml'))){const rss=read(path.join(dist,'rss.xml'));for(const p of posts)must(rss,'<link>https://www.mayoracek.com/blog/'+p.slug+'/</link>','RSS item');for(const preview of articlePreviews)absent(rss,preview.title,'Preview not in RSS');}
+if(fs.existsSync(path.join(dist,'llms.txt'))){const llms=read(path.join(dist,'llms.txt'));for(const p of posts)must(llms,'https://www.mayoracek.com/blog/'+p.slug+'/','llms.txt article');for(const preview of articlePreviews)absent(llms,preview.title,'Preview not in llms.txt');}
 if(fs.existsSync(path.join(dist,'llms-full.txt'))){const full=read(path.join(dist,'llms-full.txt'));for(const p of posts)must(full,'# '+p.title,'llms-full.txt article');}
-for(const p of posts.filter(p=>p.date))must(sitemapXml,'<loc>https://mayoracek.com/blog/'+p.slug+'/</loc><lastmod>'+p.date,'Sitemap lastmod');
+for(const p of posts.filter(p=>p.date))must(sitemapXml,'<loc>https://www.mayoracek.com/blog/'+p.slug+'/</loc><lastmod>'+p.date,'Sitemap lastmod');
 if(errors.length){console.error(errors.join('\n'));process.exitCode=1}
 else console.log('Blog release passed:',pages.size,'routes, unchanged data-layer contract, author identity, privacy, CV, and internal links.');

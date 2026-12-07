@@ -30,7 +30,7 @@ window.dataLayer.push({
     pagePath: '/blog/start-with-the-problem/',
     pageTitle: 'Start with the problem, not the platform',
     language: 'en',
-    canonicalUrl: 'https://mayoracek.com/blog/start-with-the-problem/'
+    canonicalUrl: 'https://www.mayoracek.com/blog/start-with-the-problem/'
   },
   activity: {
     name: 'viewPage',
