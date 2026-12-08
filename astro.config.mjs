@@ -2,7 +2,7 @@ import { defineConfig } from "astro/config";
 import mdx from "@astrojs/mdx";
 import sitemap from "@astrojs/sitemap";
 import tailwind from "@astrojs/tailwind";
-import { posts } from "./src/lib/site.mjs";
+import { posts, retiredPosts } from "./src/lib/site.mjs";
 
 // Real modification dates only: posts without a date get no lastmod.
 const lastmodByPath = Object.fromEntries(posts.filter((p) => p.date).map((p) => [`/blog/${p.slug}/`, p.date]));
@@ -16,7 +16,8 @@ export default defineConfig({
       return !pathname.startsWith('/services/') &&
         !pathname.startsWith('/projects/') &&
         !pathname.startsWith('/lab/') &&
-        pathname !== '/start/' && pathname !== '/404/';
+        pathname !== '/start/' && pathname !== '/404/' &&
+        !Object.keys(retiredPosts).some((slug) => pathname === `/blog/${slug}/`);
     },
     serialize(item) {
       const pathname = new URL(item.url).pathname;

@@ -34,16 +34,18 @@ export function renderRss() {
 
 function postMarkdown(post) {
   const out = ['# ' + post.title, '', 'URL: ' + postUrl(post), 'Author: ' + profile.name + ' (' + profile.role + ')', 'Topic: ' + post.category];
-  if (post.date) out.push('Updated: ' + post.date);
+  if (post.date) out.push('Published: ' + post.date);
   out.push('', '> ' + post.excerpt, '');
   for (const [heading, ...blocks] of post.sections) {
     out.push('## ' + heading, '');
     for (const block of blocks) {
       if (typeof block === 'string') out.push(block.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean).join('\n\n'), '');
-      else if (block.type === 'scope') out.push('> ' + block.text, '');
-      else if (block.type === 'code') out.push('```', block.text, '```', '');
-      else if (block.type === 'diagram') out.push('[Diagram: a model proposal passes a policy gate, a read-only tool and a result verifier before a verified response; denied or invalid actions end without an answer.]', '');
-      else if (block.type === 'downloads') out.push('Source files: ' + ['core.py', 'test_core.py', 'gemini_demo.py'].map(n => SITE + 'downloads/agentic-core/' + n).join(', '), '');
+      else if (block.type === 'scope' || block.type === 'callout') out.push('> ' + (block.title ? block.title + ': ' : '') + block.text, '');
+      else if (block.type === 'code') out.push('```' + (block.lang || ''), block.text, '```', '');
+      else if (block.type === 'list') out.push(block.items.map((item, i) => (block.ordered ? (i + 1) + '. ' : '- ') + item).join('\n'), '');
+      else if (block.type === 'table') out.push('| ' + block.head.join(' | ') + ' |', '|' + block.head.map(() => '---').join('|') + '|', ...block.rows.map(r => '| ' + r.join(' | ') + ' |'), '');
+      else if (block.type === 'figure') out.push('[Figure: ' + block.alt + ']', '');
+      else if (block.type === 'downloads') out.push('Downloads: ' + block.files.map(([f]) => SITE + block.dir + '/' + f).join(', '), '');
     }
   }
   return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();

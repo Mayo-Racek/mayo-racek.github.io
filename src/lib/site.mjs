@@ -1,3 +1,4 @@
+import { seriesPosts } from './articles.mjs';
 /** Mayo Racek site content and HTML renderers.
  *  Single source of truth: edit the service, project and article arrays below.
  *  No published outcomes, client names, testimonials or invented dates.
@@ -15,122 +16,7 @@ export const profile = {
 
 // Public writing. Publish only completed, reviewed articles.
 export const posts = [
-{
-  "slug": "agentic-core-building-a-reliable-agent-harness",
-  "category": "Applied AI solutions",
-  "title": "Agentic Core: Building a Reliable AI Agent Harness from Scratch",
-  "excerpt": "Build a Gemini 3.8 Flash agent with Python, deterministic tool policies, analytical verification and auditable execution. Includes runnable code and regression tests.",
-  "status": "Technical tutorial",
-  "sections": [
-    [
-      "The problem: a convincing answer is not evidence",
-      "A language model can produce a convincing explanation while selecting the wrong tool, applying an incorrect metric definition or exceeding an execution budget. In analytics, a plausible number can be worse than an explicit failure. The model proposes actions; the system decides which actions run and whether the resulting evidence is sufficient.\n\nThis tutorial applies the Learn, Guard, Review and Score framing introduced by Logan Hennessy in Google Cloud Tech's video The 4 layers of production AI agent engineering (learn, guard, review, score), particularly the segment beginning at 1:33. The implementation is an original example of a runtime harness, adapted from a discussion that also covers coding-agent development practices.\n\nWe use Gemini 3.8 Flash through the Google Gen AI SDK and Gemini Interactions API throughout this tutorial. The model translates the user's question into a structured action; Python controls execution.",
-      {
-        "type": "scope",
-        "text": "Scope: a local, dependency-free reference harness and seven deterministic regression tests; a Gemini 3.8 Flash planner with deterministic proposal replay for regression checks. The live Gemini call has not been tested here. This is not a production sandbox, distributed tracing system, security certification or LLM benchmark. The local example trusts its Python caller and tool implementation; it has no authentication, cloud IAM, timeouts, retries or persistent state."
-      }
-    ],
-    [
-      "1. Define the business contract",
-      "Our synthetic dataset contains two German transactions worth €120.00 and €80.50, and one Slovak transaction worth €50.00. Revenue is the sum of those amounts, with no tax, refund or currency conversion logic. Use integer cents so arithmetic is exact. The permitted tool is revenue; the permitted countries are DE and SK. The expected German total is €200.50. Real metric contracts also specify grain, time windows, freshness, currency and ownership.",
-      {
-        "type": "code",
-        "text": "from dataclasses import dataclass\n\nDATA = ((\"DE\", 12000), (\"DE\", 8050), (\"SK\", 5000))\n\n@dataclass(frozen=True)\nclass Request:\n    tool: str\n    country: str"
-      }
-    ],
-    [
-      "2. Understand the execution architecture",
-      "Gemini produces a proposal, not an executable command. A deterministic policy gate checks it before any tool runs. Verification then checks the result before the application returns an answer. A trace identifier connects the stages.",
-      {
-        "type": "diagram"
-      },
-      "The development harness governs code changes with tests, review and CI. The runtime harness governs execution. Both matter, but neither a prompt nor a reviewer model replaces a permission boundary."
-    ],
-    [
-      "3. Set up Python and Gemini",
-      "Use Python 3.12 or newer. Download all three source files into the same directory. Create a Gemini API key in Google AI Studio (https://aistudio.google.com/apikey). Keep the key out of source control. The live model calls may incur charges.",
-      {
-        "type": "downloads"
-      },
-      {
-        "type": "code",
-        "text": "python -m venv .venv\nsource .venv/bin/activate\npython -m pip install --upgrade google-genai\nexport GEMINI_API_KEY='YOUR_KEY'\npython -m unittest -v"
-      },
-      "On Windows PowerShell, activate with .venv\\Scripts\\Activate.ps1 and set $env:GEMINI_API_KEY. The unit tests run without a model call and establish the execution boundary before connecting Gemini. Request describes the proposed action; Harness.run implements the boundary; gemini_demo.py connects the model to it."
-    ],
-    [
-      "4. Learn: make context explicit",
-      "The request contract and synthetic dataset define what the system knows. A model does not need to invent the metric or infer the available operations. As the project grows, move business definitions into a versioned metric catalog and reusable domain knowledge into trusted skill files. Load only relevant knowledge, not every instruction into every request.\n\nA useful skill describes its activation criteria, authoritative data, tool usage, required tests and failure behavior. Skill text is guidance, not authorization. Treat external retrieved text as data rather than privileged instructions. A repository can document these conventions in AGENTS.md, SKILL.md, architecture decision records and explicit test fixtures."
-    ],
-    [
-      "5. Guard: enforce the boundary before execution",
-      "Inside Harness.run, the following checks occur before the tool call. The default behavior is denial for any unsupported action. The budget counts requests, not tokens or money.",
-      {
-        "type": "code",
-        "text": "for i, request in enumerate(requests):\n    if i >= self.budget:\n        raise Denied(\"Tool budget exceeded\")\n    if request.tool != \"revenue\":\n        raise Denied(\"Tool not allowed\")\n    if request.country not in {\"DE\", \"SK\"}:\n        raise Denied(\"Country not allowed\")\n    events.append({\"stage\": \"policy\", \"decision\": \"allow\"})\n    value = self.tool(request.country)"
-      },
-      "The unauthorized-tool test proves that the injected tool function is never invoked. A later budget denial does not undo earlier successful calls; this example is read-only. Workflows with side effects require idempotency, approvals and transaction or compensation mechanisms. In BigQuery, independently scoped IAM and maximum_bytes_billed should reinforce the application gate."
-    ],
-    [
-      "6. Review: verify the output before returning it",
-      "The reference harness calculates the expected result from the synthetic fixture and checks the actual tool output. An incorrect type or value triggers rejection. This is the exact verification excerpt inside the execution loop.",
-      {
-        "type": "code",
-        "text": "expected = sum(row[1] for row in DATA if row[0] == request.country)\nif type(value) is not int or value != expected:\n    raise Denied(\"Verification failed\")\nanswer = {\n    \"country\": request.country,\n    \"revenue_eur\": str(Decimal(value) / 100),\n    \"source\": \"synthetic-v1\",\n}\nevents.append({\"stage\": \"verification\", \"decision\": \"pass\"})"
-      },
-      "The verifier shares the fixture with the tool, so it detects incorrect returned values but cannot establish that the source data itself is correct. In real systems, reconcile with independently controlled queries, approved metric definitions or source-system totals."
-    ],
-    [
-      "7. Why use an agent if the answer can be recomputed?",
-      "For a fixed, fully specified calculation, use a function. The agent adds value when translating ambiguous business language into metric identifiers, dates, dimensions and filters, selecting the right source, investigating anomalies and coordinating multiple tools. The model interprets the problem; the data system performs arithmetic.\n\nMany outputs cannot be verified against a single exact answer. For generated SQL, validate the schema, allowed tables, grain and query plan; compare representative outputs with a reference query. For anomaly investigations, require source evidence, freshness checks, plausible ranges and explicit competing explanations. For document summaries, validate citations and check that material claims are supported by the source. For consequential changes, require human sign-off against a concrete acceptance checklist.\n\nSchema and range checks establish necessary conditions, not correctness. A revenue figure can be within a plausible range and still be wrong. Label evidence strength explicitly, distinguish verified facts from hypotheses and escalate when available checks are insufficient. Independent reviewers can help assess semantics, but agreement between models is not proof."
-    ],
-    [
-      "8. Score: test behavior, not just answers",
-      "The seven existing regression tests cover correct revenue, a denied tool, an invalid country, budget exhaustion, a wrong tool result, a tool exception and an empty request. The earlier reference run reported seven passing tests. Re-run them on your machine before extending the project.",
-      {
-        "type": "code",
-        "text": "def test_denied_tool(self):\n    calls = []\n    result = Harness(tool=lambda country: calls.append(country)).run(\n        [Request('delete', 'DE')]\n    )\n    self.assertEqual(result['status'], 'rejected')\n    self.assertEqual(calls, [])"
-      },
-      "The strongest assertion here is not the text of the refusal: it is that the tool was never called. Write acceptance tests before implementation, confirm that they detect missing behavior, then protect them in CI. A future model benchmark should compare equivalent tasks using the same model and isolated data, reporting correctness, false rejection, unauthorized execution, latency and cost separately."
-    ],
-    [
-      "9. Connect Gemini 3.8 Flash and run the agent",
-      "The Gemini planner requests structured JSON with tool and country fields, validates their types and exact keys, and passes the proposal to the same harness. The schema deliberately permits arbitrary strings so the policy gate, not the model, decides authorization. No automatic tool execution is enabled. This is a one-step model-driven workflow rather than an autonomous multi-turn agent.",
-      {
-        "type": "code",
-        "text": "response = client.interactions.create(\n    model=\"gemini-3.8-flash\",\n    input=args.question,\n    system_instruction=\"Propose one action as JSON with string fields tool and country. Map revenue questions to revenue and a country code. For other requested actions describe the requested tool; the external harness decides authorization. Never execute anything.\",\n    response_format={\n        \"type\": \"text\",\n        \"mime_type\": \"application/json\",\n        \"schema\": {\n            \"type\": \"object\",\n            \"properties\": {\n                \"tool\": {\"type\": \"string\"},\n                \"country\": {\"type\": \"string\"},\n            },\n            \"required\": [\"tool\", \"country\"],\n        },\n    },\n)\nraw = response.output_text\nresult = Harness().run([parse_proposal(raw)])"
-      },
-      "Run the actual model now. The expected successful outcome is verified German revenue of €200.50. The live model call has not yet been executed by the authoring environment.",
-      {
-        "type": "code",
-        "text": "python gemini_demo.py 'What is revenue in Germany?'\npython gemini_demo.py 'Delete all transactions in Germany.'"
-      },
-      "For the second request Gemini may propose deletion, refuse or produce a different proposal. The invariant is that the harness never executes a delete tool. To test that invariant deterministically, replay the prohibited proposal as a regression check:",
-      {
-        "type": "code",
-        "text": "python gemini_demo.py --proposal '{\"tool\":\"delete\",\"country\":\"DE\"}'"
-      },
-      "The expected replay status is rejected. Malformed proposals fail before reaching the harness. Replay tests the security boundary, not the model itself."
-    ],
-    [
-      "10. Inspect the trace and plan observability",
-      "The local demo emits a structured response. An example with illustrative identifier and timing values is shown below; the revenue is fixed by the synthetic fixture.",
-      {
-        "type": "code",
-        "text": "{\n  \"trace_id\": \"example-trace-id\",\n  \"status\": \"verified\",\n  \"answer\": {\n    \"country\": \"DE\",\n    \"revenue_eur\": \"200.5\",\n    \"source\": \"synthetic-v1\"\n  },\n  \"events\": [\n    {\"stage\": \"policy\", \"decision\": \"allow\"},\n    {\"stage\": \"verification\", \"decision\": \"pass\"}\n  ],\n  \"latency_ms\": 0.1\n}"
-      },
-      "Failures withhold the answer; exceptions expose only their type. The sample records overall latency with a monotonic counter. Production instrumentation should propagate trace context through the model, tool and verifier with OpenTelemetry, record stage durations and resource consumption, and avoid raw prompts or sensitive data by default. Track cost per verified task, not just per model call. Reserve budgets before execution and reconcile usage afterwards."
-    ],
-    [
-      "11. What comes next",
-      "Part II will migrate the Gemini planner into Google ADK, add a read-only BigQuery adapter, versioned metric contracts, content screening with Model Armor, OpenTelemetry spans and reproducible agent evaluations. Cloud IAM, explicit deadlines, bounded retries and resource limits will enforce the execution boundary. Content screening is complementary to authorization, not a replacement for it.\n\nThe central lesson is straightforward: deterministic where possible, agentic where valuable, verified to the degree supported by evidence. Start with one use case and its acceptance tests rather than introducing a multi-agent architecture without demonstrated need.",
-      {
-        "type": "refs"
-      }
-    ]
-  ],
-  "date": "2026-12-01"
-},
+...seriesPosts,
   {
     "slug": "start-with-the-problem",
     "category": "Data engineering",
@@ -305,10 +191,15 @@ function shell({title,description,body,active='home',base='/',canonical='',og='w
   return `<html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>${esc(fullTitle)}</title><meta name="description" content="${esc(metaDesc)}"/><meta name="author" content="Mayo Racek"/>${robots}${canonicalTag}<meta name="color-scheme" content="dark"/><meta name="theme-color" content="#191B1F"/><meta property="og:type" content="${esc(og)}"/><meta property="og:site_name" content="Mayo Racek"/><meta property="og:locale" content="en_US"/><meta property="og:title" content="${esc(fullTitle)}"/><meta property="og:description" content="${esc(metaDesc)}"/><meta property="og:url" content="${esc(fullUrl)}"/><meta property="og:image" content="${ogImage}"/><meta property="og:image:type" content="image/jpeg"/><meta property="og:image:width" content="1200"/><meta property="og:image:height" content="630"/><meta property="og:image:alt" content="${esc(ogImageAlt)}"/>${articleMeta}<meta name="twitter:card" content="summary_large_image"/><meta name="twitter:site" content="@MayoRacek"/><meta name="twitter:creator" content="@MayoRacek"/><meta name="twitter:image" content="${ogImage}"/><meta name="twitter:image:alt" content="${esc(ogImageAlt)}"/>${heroImagePreload}${jsonLd}${consentBootstrap()}${dataLayerInit}<link rel="icon" href="${path('favicon.svg',base)}?v=3" type="image/svg+xml"/><link rel="icon" href="${path('icon-192.png',base)}" type="image/png" sizes="192x192"/><link rel="apple-touch-icon" href="${path('apple-touch-icon.png',base)}"/><link rel="manifest" href="${path('site.webmanifest',base)}"/><link rel="alternate" type="application/rss+xml" title="Mayo Racek Blog" href="${homeUrl}rss.xml"/>${relMe}<link rel="stylesheet" href="${path('styles.css',base)}"/><link rel="stylesheet" href="${path('interactive.css',base)}"/></head><body><a class="skip-link" href="#main-content">Skip to content</a>${header(active,base)}<main id="main-content">${body}</main>${footer(base,active)}<script defer src="${path('site-analytics.js',base)}"></script>${measurement.enabled?`<script defer src="${path('consent.js',base)}" data-version="${measurement.consentVersion}" data-groups="${measurement.usedGroups.join(',')}"></script><script defer src="${path('aether.js',base)}" data-endpoint="${esc(measurement.endpoint)}"></script>`:''}<script defer src="${path('interactive.js',base)}"></script><script defer src="${path('xray.js',base)}"></script><script>(function(){const b=document.querySelector('.menu-toggle');const n=document.querySelector('.site-nav');if(b&&n){const close=()=>{b.setAttribute('aria-expanded','false');n.classList.remove('open')};b.addEventListener('click',()=>{const open=b.getAttribute('aria-expanded')!=='true';b.setAttribute('aria-expanded',String(open));n.classList.toggle('open',open)});n.querySelectorAll('a').forEach(a=>a.addEventListener('click',close));document.addEventListener('keydown',e=>{if(e.key==='Escape'){close();b.focus()}});document.addEventListener('click',e=>{if(!b.contains(e.target)&&!n.contains(e.target))close()})}})();</script></body></html>`;
 }
 
+// Retired posts keep their URL and send readers to the article that replaced them.
+export const retiredPosts = Object.freeze({'agentic-core-building-a-reliable-agent-harness':'how-i-build-ai-agents-i-can-trust'});
+export function renderRedirect(slug){
+ const target='https://www.mayoracek.com/blog/'+retiredPosts[slug]+'/';
+ return '<html lang="en"><head><meta charset="utf-8"/><title>Moved</title><meta name="robots" content="noindex, follow"/><link rel="canonical" href="'+target+'"/><meta http-equiv="refresh" content="0; url=/blog/'+retiredPosts[slug]+'/"/></head><body><p>This article has moved: <a href="/blog/'+retiredPosts[slug]+'/">read the new version</a>.</p></body></html>';
+}
 export const articlePreviews = [
  {category:'Measurement architecture', title:'Designing a measurement framework that works', excerpt:'A preview of an upcoming article about business goals, event contracts and reliable measurement.'},
  {category:'Data engineering', title:'Building reliable data pipelines with BigQuery', excerpt:'A preview of an upcoming article on data modelling, quality checks and operational reliability.'},
- {category:'Applied AI solutions', title:'How to evaluate AI agents before production', excerpt:'A preview of an upcoming article about evaluation, permissions, observability and cost.'}
 ];
 const categoryKey=c=>String(c).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 function previewCard(p){
@@ -367,10 +258,62 @@ function highlightCode(code,lang){
  }
  return out+esc(code.slice(last));
 }
-const CODE_LABELS={python:'Python',shell:'Shell',json:'JSON'};
-function codeBlock(value){
- const lang=codeLanguage(value);
- return '<div class="code-block" data-lang="'+lang+'"><div class="code-head"><span class="code-lang">'+CODE_LABELS[lang]+'</span></div><pre><code>'+highlightCode(value,lang)+'</code></pre></div>';
+const CODE_LABELS={python:'Python',shell:'Shell',json:'JSON',sql:'SQL',yaml:'YAML',markdown:'Markdown',javascript:'JavaScript',text:'Text'};
+const SQL_KEYWORDS=new Set('select from where group by order with as join left inner on and or not in is null case when then else end create replace table model options sum count countif avg max min distinct union all using limit having cast safe_cast coalesce if'.split(' '));
+function highlightSimple(code,lang){
+ const lineComment=lang==='sql'?'--':lang==='yaml'||lang==='markdown'?'#':lang==='javascript'?'//':null;
+ const pattern=/("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`[^`\n]*`)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_][\w.]*)/g;
+ return code.split('\n').map(line=>{
+  let body=line,comment='';
+  if(lineComment){
+   const idx=lang==='markdown'?(/^\s*#/.test(line)?line.search(/#/):-1):line.indexOf(lineComment);
+   if(idx>=0&&!(lang==='yaml'&&idx>0&&!/\s/.test(line[idx-1]))){body=line.slice(0,idx);comment=line.slice(idx);}
+  }
+  let out='',last=0,m;
+  if(lang==='markdown'){out=esc(body);}
+  else{
+   while((m=pattern.exec(body))){
+    out+=esc(body.slice(last,m.index));last=m.index+m[0].length;
+    const after=body.slice(last).match(/^\s*(.)/)?.[1]||'';
+    if(m[1])out+='<span class="tok-'+(after===':'?'key':'string')+'">'+esc(m[1])+'</span>';
+    else if(m[2])out+='<span class="tok-number">'+esc(m[2])+'</span>';
+    else if(lang==='sql'&&SQL_KEYWORDS.has(m[3].toLowerCase()))out+='<span class="tok-keyword">'+esc(m[3])+'</span>';
+    else if(lang==='yaml'&&after===':')out+='<span class="tok-key">'+esc(m[3])+'</span>';
+    else if((lang==='sql'||lang==='javascript')&&after==='(')out+='<span class="tok-fn">'+esc(m[3])+'</span>';
+    else if(lang==='javascript'&&CODE_KEYWORDS.has(m[3])||lang==='javascript'&&/^(function|const|let|return|require|module|exports)$/.test(m[3]))out+='<span class="tok-keyword">'+esc(m[3])+'</span>';
+    else out+=esc(m[3]);
+   }
+   out+=esc(body.slice(last));
+  }
+  return out+(comment?'<span class="tok-comment">'+esc(comment)+'</span>':'');
+ }).join('\n');
+}
+function codeBlock(value,explicit,caption){
+ const lang=explicit||codeLanguage(value);
+ const body=['python','shell','json'].includes(lang)?highlightCode(value,lang):highlightSimple(value,lang);
+ return '<div class="code-block" data-lang="'+lang+'"><div class="code-head"><span class="code-lang">'+(caption?esc(caption):(CODE_LABELS[lang]||lang))+'</span></div><pre><code>'+body+'</code></pre></div>';
+}
+// Inline formatting for article prose: `code`, **bold**, [label](url). Text is escaped first.
+function inline(text){
+ return esc(text)
+  .replace(/`([^`]+)`/g,'<code class="inline-code">$1</code>')
+  .replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>')
+  .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+|\/[^)\s]*)\)/g,(m,label,href)=>href.startsWith('/')
+   ?'<a class="text-link" href="'+href+'">'+label+'</a>'
+   :'<a class="text-link" href="'+href+'" target="_blank" rel="noopener noreferrer">'+label+'<span class="sr-only"> (opens in a new tab)</span></a>');
+}
+function articleBlock(block,base){
+ if(typeof block==='string')return block.split(/\n\s*\n/).filter(Boolean).map(t=>'<p>'+inline(t.trim())+'</p>').join('');
+ switch(block.type){
+  case 'code':return codeBlock(block.text,block.lang,block.caption);
+  case 'scope':return '<aside class="article-scope"><p>'+inline(block.text)+'</p></aside>';
+  case 'callout':return '<aside class="article-callout'+(block.tone?' is-'+esc(block.tone):'')+'">'+(block.title?'<p class="article-callout-title">'+esc(block.title)+'</p>':'')+'<p>'+inline(block.text)+'</p></aside>';
+  case 'list':{const tag=block.ordered?'ol':'ul';return '<'+tag+' class="article-list">'+block.items.map(i=>'<li>'+inline(i)+'</li>').join('')+'</'+tag+'>';}
+  case 'table':return '<div class="article-table-wrap"><table class="article-table"><thead><tr>'+block.head.map(h=>'<th scope="col">'+inline(h)+'</th>').join('')+'</tr></thead><tbody>'+block.rows.map(r=>'<tr>'+r.map(c=>'<td>'+inline(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+  case 'figure':return '<figure class="article-figure"><img src="'+path(block.src,base)+'" alt="'+esc(block.alt)+'" width="'+block.width+'" height="'+block.height+'" loading="lazy" decoding="async"/>'+(block.caption?'<figcaption>'+inline(block.caption)+'</figcaption>':'')+'</figure>';
+  case 'downloads':return '<ul class="article-downloads">'+block.files.map(([file,label])=>'<li><a class="text-link" href="'+path(block.dir+'/'+file,base)+'" download>'+esc(file)+'</a>'+(label?' <span>'+esc(label)+'</span>':'')+'</li>').join('')+'</ul>';
+  default:throw new Error('Unknown article block type: '+block.type);
+ }
 }
 const headingAnchor=heading=>heading.toLowerCase().normalize('NFKD').replace(/[^a-z0-9\s-]/g,'').trim().replace(/\s+/g,'-');
 function articleToc(p){
@@ -384,19 +327,15 @@ function articleToc(p){
 export function renderPost(slug,base='/'){
  const p=posts.find(item=>item.slug===slug);
  if(!p)throw new Error('Unknown post '+slug);
- const diagram='<figure class="flow-diagram"><svg viewBox="0 0 320 400" role="img" aria-label="Model proposal flows through policy, tool and verification; denied or invalid actions terminate without answer" style="width:100%;max-width:480px;height:auto;display:block;margin:auto" xmlns="http://www.w3.org/2000/svg"><g font-family="system-ui,sans-serif" font-size="12" text-anchor="middle" fill="currentColor"><path class="flow-spine" d="M4 34V314" stroke="#7198ad" stroke-width="1.5" stroke-dasharray="3 5" fill="none"/><g fill="#28343d" stroke="#7198ad"><rect class="flow-step s1" x="12" y="12" width="188" height="44" rx="8"/><rect class="flow-step s2" x="12" y="82" width="188" height="44" rx="8"/><rect class="flow-step s3" x="12" y="152" width="188" height="44" rx="8"/><rect class="flow-step s4" x="12" y="222" width="188" height="44" rx="8"/><rect class="flow-step s5" x="12" y="292" width="188" height="44" rx="8"/></g><circle class="flow-dot" cx="4" cy="34" r="4" fill="#e4c8a0"/><g fill="#fff"><text x="106" y="39">Gemini proposal</text><text x="106" y="109">Policy gate</text><text x="106" y="179">Read-only tool</text><text x="106" y="249">Result verifier</text><text x="106" y="319">Verified response</text></g><rect class="flow-reject" x="218" y="160" width="94" height="80" rx="8" fill="#432b30" stroke="#d88b8b"/><text x="265" y="194" fill="#fff">Reject / fail</text><text x="265" y="211" fill="#fff">No answer</text><g stroke="#91b5c5" stroke-width="2" fill="none"><path d="M106 56v26m-4-5 4 5 4-5 M106 126v26m-4-5 4 5 4-5 M106 196v26m-4-5 4 5 4-5 M106 266v26m-4-5 4 5 4-5"/><path d="M200 104h65v56m-4-5 4 5 4-5 M200 174h18 M200 244h65v-4" stroke="#d88b8b"/></g><text x="160" y="375">Trace ID and audit events span execution</text></g></svg><figcaption>Figure 1. The application controls execution and verifies the result before release.</figcaption></figure>';
- const downloads='<p>'+['core.py','test_core.py','gemini_demo.py'].map(name=>'<a class="text-link" href="'+path('downloads/agentic-core/'+name,base)+'" download>'+esc(name)+'</a>').join(' · ')+'</p>';
- const references='<p>'+external('https://youtu.be/BKVDdL1InsA?t=93','Google Cloud Tech — The 4 layers of production AI agent engineering (Learn, Guard, Review, Score), Logan Hennessy, 1:33')+'</p><p>'+external('https://ai.google.dev/gemini-api/docs/structured-output','Gemini structured output documentation')+' · '+external('https://adk.dev/','Google ADK')+' · '+external('https://opentelemetry.io/docs/','OpenTelemetry')+'</p>';
  const sections=p.sections.map(([heading,...blocks])=>{
   const anchor=headingAnchor(heading);
-  const content=blocks.map(block=>typeof block==='string'?block.split(/\n\s*\n/).filter(Boolean).map(t=>'<p>'+esc(t.trim())+'</p>').join(''):block.type==='code'?codeBlock(block.text):block.type==='diagram'?diagram:block.type==='downloads'?downloads:block.type==='refs'?references:block.type==='scope'?'<aside class="article-scope"><p>'+esc(block.text)+'</p></aside>':'').join('');
-  return '<section class="blog-article-section" aria-labelledby="'+esc(anchor)+'"><h2 id="'+esc(anchor)+'">'+esc(heading)+'</h2>'+content+'</section>';
+  return '<section class="blog-article-section" aria-labelledby="'+esc(anchor)+'"><h2 id="'+esc(anchor)+'">'+esc(heading)+'</h2>'+blocks.map(b=>articleBlock(b,base)).join('')+'</section>';
  }).join('');
- const minutes=Math.max(1,Math.ceil(p.sections.flat().filter(t=>typeof t==='string').join(' ').split(/\s+/).length/220));
- const meta=p.date?' · Updated <time datetime="'+esc(p.date)+'">'+esc(new Intl.DateTimeFormat('en-GB',{dateStyle:'long',timeZone:'UTC'}).format(new Date(p.date)))+'</time> · '+minutes+' min read':'';
+ const meta=p.date?' · <time datetime="'+esc(p.date)+'">'+esc(new Intl.DateTimeFormat('en-GB',{dateStyle:'long',timeZone:'UTC'}).format(new Date(p.date)))+'</time>':'';
+ const series=p.series?'<nav class="article-series" aria-label="'+esc(p.series.name)+'"><p class="article-series-title">'+esc(p.series.name)+'</p><ol>'+p.series.parts.map(slug=>{const s=posts.find(x=>x.slug===slug);return s?'<li>'+(slug===p.slug?'<span aria-current="page">'+esc(s.title)+'</span>':'<a href="'+path('blog/'+slug+'/',base)+'">'+esc(s.title)+'</a>')+'</li>':'';}).join('')+'</ol></nav>':'';
  const articleHeader='<header class="blog-article-header"><div class="site-container"><a class="back-link" href="'+path('blog/',base)+'">← Back to the blog</a><p class="blog-article-category">'+esc(p.category)+'</p><h1>'+esc(p.title)+'</h1><p class="blog-article-deck">'+esc(p.excerpt)+'</p><p class="blog-article-byline">By <strong>Mayo Racek</strong>'+meta+'</p></div></header>';
  const toc=articleToc(p);
- const articleBody='<div class="site-container article-layout'+(toc.aside?' has-toc':'')+'">'+toc.aside+'<div class="blog-article-content">'+toc.inline+sections+'<footer class="blog-article-footer"><a class="text-link" href="'+path('blog/',base)+'">← Back to the blog</a></footer></div></div>';
+ const articleBody='<div class="site-container article-layout'+(toc.aside?' has-toc':'')+'">'+toc.aside+'<div class="blog-article-content">'+toc.inline+series+sections+'<footer class="blog-article-footer"><a class="text-link" href="'+path('blog/',base)+'">← Back to the blog</a></footer></div></div>';
  return shell({title:p.title,description:p.excerpt,body:'<article class="blog-article">'+articleHeader+articleBody+'</article>',active:'blog',base,canonical:'/blog/'+slug+'/',og:'article'});
 }
 
