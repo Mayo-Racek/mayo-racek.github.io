@@ -1,8 +1,12 @@
 ---
-import { posts, renderPost } from '../../lib/site.mjs';
+import { posts, renderPost, retiredPosts, renderRedirect } from '../../lib/site.mjs';
 export function getStaticPaths() {
-  return posts.map(({ slug }) => ({ params: { slug }, props: { slug } }));
+  return [
+    ...posts.map(({ slug }) => ({ params: { slug }, props: { slug, retired: false } })),
+    ...Object.keys(retiredPosts).map((slug) => ({ params: { slug }, props: { slug, retired: true } }))
+  ];
 }
-const html = renderPost(Astro.props.slug);
+const { slug, retired } = Astro.props;
+const html = retired ? renderRedirect(slug) : renderPost(slug);
 ---
 <Fragment set:html={html} />

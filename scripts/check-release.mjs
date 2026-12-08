@@ -81,7 +81,7 @@ for(const route of routes)must(sitemapXml,'<loc>https://www.mayoracek.com/'+rout
 for(const preview of articlePreviews)absent(sitemapXml,preview.title,'Preview not published');
 must(read(path.join(dist,'robots.txt')),'Sitemap: https://www.mayoracek.com/sitemap-index.xml','Sitemap discovery');
 absent(home,'status-label','Duplicate article card status removed');
-must(home,'start-with-the-problem','Real published article');
+must(home,posts[0].slug,'Latest published article on the homepage');
 must(home,'fetchpriority="high"','Hero portrait image priority');
 must(home,'rel="preload" as="image"','Portrait preload');
 must(home,'favicon.svg?v=3','Updated brand-aligned favicon');
@@ -196,11 +196,23 @@ if(!fs.existsSync(interactiveCss))errors.push('Interactive stylesheet missing');
 else for(const needle of ['prefers-reduced-motion','.xray-panel','.code-block','.article-toc'])must(read(interactiveCss),needle,'Interactive layer CSS');
 must(blog,'class="blog-filter"','Blog topic filter');
 must(analytics,'function describe(link)','Read-only X-ray link description');
-const agentic=page('blog/agentic-core-building-a-reliable-agent-harness/');
-must(agentic,'class="code-block"','Highlighted code blocks');
-must(agentic,'class="article-toc"','Article table of contents');
-must(agentic,'class="flow-diagram"','Animated execution diagram');
-absent(agentic,'<pre style=','Inline-styled code blocks');
+// Agent series: real content blocks, no read-time or video references, figures that exist.
+for(const slug of ['how-i-build-ai-agents-i-can-trust','scout-verified-conversational-analytics-agent','aria-gtm-agent-without-production-access']){
+ const html=page('blog/'+slug+'/');
+ must(html,'class="code-block"','Highlighted code blocks '+slug);
+ must(html,'class="article-toc"','Table of contents '+slug);
+ must(html,'class="article-series"','Series navigation '+slug);
+ must(html,'class="article-figure"','Figures '+slug);
+ absent(html,'<pre style=','Inline-styled code blocks '+slug);
+ absent(html,' min read','Read-time label '+slug);
+ absent(html,'youtu','Video references '+slug);
+ for(const m of html.matchAll(/<img src="\/(images\/articles\/[^"]+)"/g))if(!fs.existsSync(path.join(dist,m[1])))errors.push('Missing article image '+m[1]);
+ for(const m of html.matchAll(/href="\/(downloads\/[^"]+)"/g))if(!fs.existsSync(path.join(dist,m[1])))errors.push('Missing download '+m[1]);
+}
+const retired=read(path.join(dist,'blog/agentic-core-building-a-reliable-agent-harness/index.html'));
+must(retired,'url=/blog/how-i-build-ai-agents-i-can-trust/','Retired article redirects');
+must(retired,'noindex','Retired article not indexed');
+absent(sitemapXml,'agentic-core-building','Retired article not in sitemap');
 // SEO / GEO: one doctype, large social previews that exist, feeds and app metadata.
 for(const [route,html] of pages){
  if((html.match(/<!doctype html>/gi)||[]).length!==1)errors.push('Exactly one doctype required: '+route);
