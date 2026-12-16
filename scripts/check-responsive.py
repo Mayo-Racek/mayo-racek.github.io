@@ -28,13 +28,25 @@ try:
     errors.append(f"{width}x{height}: Wrong navigation order")
    if page.locator(".site-header .brand-icon").count()!=1:
     errors.append(f"{width}x{height}: Brand icon missing")
+   columns=page.locator(".footer-main > div")
+   if columns.locator(".footer-heading").all_text_contents()!=["Explore","Connect","Worth reading"] or columns.count()!=4:
+    errors.append(f"{width}x{height}: footer columns missing or out of order")
+   else:
+    boxes=[col.bounding_box() for col in columns.all()]
+    if not all(boxes):
+     errors.append(f"{width}x{height}: hidden footer column")
+    elif width>760:
+     if max(b["y"] for b in boxes)-min(b["y"] for b in boxes)>1 or any(a["x"]+a["width"]>b["x"]+1 for a,b in zip(boxes,boxes[1:])):
+      errors.append(f"{width}x{height}: footer must fit on one row")
+    elif boxes[3]["y"]<max(b["y"]+b["height"] for b in boxes[1:3])-1:
+     errors.append(f"{width}x{height}: mobile reading section overlaps navigation")
    if not hero or not writing:
     errors.append(f"{width}x{height}: hero or latest writing missing")
     page.close()
     continue
-   if writing["y"] < hero["y"]+hero["height"]-3 or (height >= 900 and writing["y"] >= height):
-    errors.append(f"{width}x{height}: latest writing overlaps hero or falls below a tall viewport")
-   if " ".join(page.locator(".hero h1").inner_text().lower().split()) != "engineering data systems you can trust.":
+   if writing["y"] < hero["y"]+hero["height"]-3 or (height >= 900 and writing["y"] > height+3):
+    errors.append(f"{width}x{height}: latest writing overlaps hero or starts beyond the full-height hero")
+   if " ".join(page.locator(".hero h1").inner_text().lower().split()) != "engineering data for an ai-driven world.":
     errors.append(f"{width}x{height}: Homepage must use the concise engineering headline")
    if page.locator(".home-writing .kicker,.home-writing .section-head p,.home-writing .status-label").count():
     errors.append(f"{width}x{height}: Redundant blog subtitles or labels visible")
