@@ -32,9 +32,9 @@ try:
     errors.append(f"{width}x{height}: hero or latest writing missing")
     page.close()
     continue
-   if writing["y"] < height-3:
-    errors.append(f"{width}x{height}: latest writing enters first screen")
-   if "engineering data" not in page.locator(".hero h1").inner_text().lower() or "ai-driven world" not in page.locator(".hero h1").inner_text().lower():
+   if writing["y"] < hero["y"]+hero["height"]-3 or (height >= 900 and writing["y"] >= height):
+    errors.append(f"{width}x{height}: latest writing overlaps hero or falls below a tall viewport")
+   if " ".join(page.locator(".hero h1").inner_text().lower().split()) != "engineering data systems you can trust.":
     errors.append(f"{width}x{height}: Homepage must use the concise engineering headline")
    if page.locator(".home-writing .kicker,.home-writing .section-head p,.home-writing .status-label").count():
     errors.append(f"{width}x{height}: Redundant blog subtitles or labels visible")

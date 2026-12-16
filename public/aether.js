@@ -15,20 +15,20 @@
   const ENDPOINT = script && script.dataset.endpoint;
   if (!ENDPOINT) return;
 
-  const SDK_VERSION = '0.1.0';
+  const SDK_VERSION = '0.2.0';
   const ALLOWED = new Set([
     'pageViewed', 'consentUpdated', 'pageEngagement',
     'navigationClicked', 'navigationMenuOpened', 'ctaClicked', 'serviceSelected', 'articleSelected',
     'labProjectSelected', 'contentLinkClicked', 'socialLinkClicked', 'contactMethodSelected',
     'projectBriefStarted', 'projectBriefNeedSelected', 'projectBriefEmailPrepared', 'projectBriefCopied',
-    'lifecycleStepSelected', 'resumeDownloadClicked'
+    'lifecycleStepSelected', 'resumeDownloadClicked', 'articleReadingStarted', 'articleReadingCompleted', 'codeCopied', 'xrayOpened', 'diagramViewed', 'githubRepositoryOpened', 'relatedArticleSelected'
   ]);
   const AID = 'mr_aid';
   const SID = 'mr_sid';
   const dl = window.dataLayer = window.dataLayer || [];
 
   let active = false;
-  let cursor = 0;
+
   let queue = [];
   let flushTimer = 0;
 
@@ -56,15 +56,27 @@
 
   function enqueue(item) {
     if (!item || typeof item !== 'object' || typeof item.event !== 'string' || !ALLOWED.has(item.event)) return;
-    const { event, ...data } = item;
-    queue.push({ name: event, ts: Date.now(), data });
+    const data = {};
+    if (item.interaction) {
+      data.interaction = {};
+      for (const key of ['actionId','actionLocation','contentType','contentId','formId']) {
+        const value = item.interaction[key];
+        if (typeof value === 'string' && /^[a-zA-Z0-9._:-]{1,64}$/.test(value)) data.interaction[key] = value;
+      }
+    }
+    if (item.event === 'pageEngagement' && item.engagement) {
+      const { engagedMs, maxScrollPct } = item.engagement;
+      if (!Number.isSafeInteger(engagedMs) || engagedMs < 0 || !Number.isInteger(maxScrollPct) || maxScrollPct < 0 || maxScrollPct > 100) return;
+      data.engagement = { engagedMs, maxScrollPct };
+    }
+    queue.push({ name: item.event, event_id: uuid(), ts: Date.now(), data });
     if (queue.length >= 10) flush(); else if (!flushTimer) flushTimer = setTimeout(flush, 4000);
   }
 
   function flush() {
     clearTimeout(flushTimer);
     flushTimer = 0;
-    if (!active || !queue.length) return;
+    if (!active || !granted() || !queue.length) return;
     const { aid, sid, isNew } = ids();
     const body = JSON.stringify({
       v: 1,
@@ -75,7 +87,7 @@
       sentAt: Date.now(),
       consent: window.mrConsent ? window.mrConsent.activeGroups : '',
       page: {
-        path: location.pathname,
+        path: /^\/(?:about\/|contact\/|resume\/|blog\/(?:[a-z0-9-]+\/)?)?$/.test(location.pathname) ? location.pathname : '/other',
         referrerHost: document.referrer ? safeHost(document.referrer) : '',
         viewport: window.innerWidth + 'x' + window.innerHeight,
         language: navigator.language || ''
@@ -99,7 +111,7 @@
   let maxScroll = 0;
   let lastActivity = Date.now();
   let lastTick = Date.now();
-  let reported = false;
+
   const markActive = () => { lastActivity = Date.now(); };
   ['scroll', 'pointerdown', 'pointermove', 'keydown', 'touchstart', 'wheel'].forEach(type => window.addEventListener(type, markActive, { passive: true }));
   window.addEventListener('scroll', () => {
@@ -109,37 +121,42 @@
   }, { passive: true });
   setInterval(() => {
     const now = Date.now();
-    const engaged = document.visibilityState === 'visible' && document.hasFocus() && now - lastActivity < IDLE_AFTER;
+    const engaged = active && document.visibilityState === 'visible' && document.hasFocus() && now - lastActivity < IDLE_AFTER;
     if (engaged) engagedMs += Math.min(now - lastTick, 2000);
     lastTick = now;
   }, 1000);
 
   function reportEngagement() {
-    if (reported || !active || engagedMs < 1000) return;
-    reported = true;
+    if (!active || engagedMs < 1000) return;
+
     dl.push({ event: 'pageEngagement', engagement: { schemaVersion: '1.0.0', engagedMs, maxScrollPct: maxScroll } });
+    engagedMs = 0;
     flush();
   }
   window.addEventListener('pagehide', () => { reportEngagement(); flush(); });
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { reportEngagement(); flush(); } else lastTick = Date.now(); });
 
   /* ---------- Data layer observation ---------- */
   const originalPush = dl.push;
   dl.push = function () {
     const result = originalPush.apply(this, arguments);
-    if (active) { for (let i = 0; i < arguments.length; i++) enqueue(arguments[i]); cursor = dl.length; }
+    if (active && granted()) { for (let i = 0; i < arguments.length; i++) enqueue(arguments[i]); }
     return result;
   };
 
   function start() {
     if (active) return;
     active = true;
-    // Replay this page's events (page view, consent choice, earlier clicks) once consent exists.
-    for (; cursor < dl.length; cursor++) enqueue(dl[cursor]);
+    lastTick = lastActivity = Date.now();
+    engagedMs = maxScroll = 0;
+    // Create a fresh observation. Never read history from a denied period.
+    enqueue({ event: 'pageViewed' });
     flush();
   }
   function stop() {
     active = false;
+    clearTimeout(flushTimer);
+    flushTimer = engagedMs = maxScroll = 0;
     queue = [];
     writeCookie(AID, '', 0);
     writeCookie(SID, '', 0);

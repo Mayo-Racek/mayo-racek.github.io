@@ -23,7 +23,7 @@
     'projectBriefEmailPrepared',
     'projectBriefCopied',
     'lifecycleStepSelected',
-    'resumeDownloadClicked'
+    'resumeDownloadClicked', 'articleReadingStarted', 'articleReadingCompleted', 'codeCopied', 'xrayOpened', 'diagramViewed', 'githubRepositoryOpened', 'relatedArticleSelected'
   ]);
 
   // Optional semantic activity fields explain what happened without changing
@@ -44,6 +44,13 @@
     projectBriefEmailPrepared: ['prepareContactEmail', 'contact', 'prepared'],
     projectBriefCopied:    ['copyContactMessage', 'contact', 'copied'],
     lifecycleStepSelected: ['exploreDataLifecycle', 'navigation', 'selected'],
+    articleReadingStarted: ['articleReadingStarted', 'reading', 'observed'],
+    articleReadingCompleted: ['articleReadingCompleted', 'reading', 'observed'],
+    codeCopied: ['codeCopied', 'reading', 'observed'],
+    xrayOpened: ['xrayOpened', 'reading', 'observed'],
+    diagramViewed: ['diagramViewed', 'reading', 'observed'],
+    githubRepositoryOpened: ['githubRepositoryOpened', 'reading', 'intent'],
+    relatedArticleSelected: ['relatedArticleSelected', 'reading', 'intent'],
     resumeDownloadClicked: ['downloadResume', 'profile', 'intent']
   });
   const activityByActionId = Object.freeze({
@@ -135,6 +142,8 @@
   function eventForLink(link) {
     const explicit = link.getAttribute('data-track-event');
     if (explicit && supportedEvents.has(explicit)) return explicit;
+    if (link.hostname === 'github.com' && link.pathname.split('/').filter(Boolean).length >= 2) return 'githubRepositoryOpened';
+    if (link.closest('.article-series, article.blog-article') && link.pathname !== location.pathname && /^\/blog\/[^/]+\/$/.test(link.pathname) && link.origin === location.origin) return 'relatedArticleSelected';
     if (link.closest('.footer-social')) return 'socialLinkClicked';
     if (link.closest('.contact-options')) return 'contactMethodSelected';
     if (link.closest('.site-nav, .footer-links') || link.classList.contains('brand')) return 'navigationClicked';
