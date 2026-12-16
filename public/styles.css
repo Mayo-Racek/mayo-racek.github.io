@@ -1533,5 +1533,5 @@ body{background:#101317;color:var(--ink)}
  .site-footer .footer-bottom{flex-direction:column;align-items:flex-start;margin-top:12px}
 }
 
-/* Editorial reading */
-.reading-room{border-top:1px solid var(--line);padding-block:48px 64px}.reading-room h2{font-size:clamp(30px,3vw,42px);margin:12px 0}.reading-room p{max-width:70ch}.reading-room ul{list-style:none;padding:0;margin:24px 0 0}.reading-room li{border-top:1px solid var(--line);padding:18px 0}.reading-room li p{margin:6px 0}.site-footer .footer-main{grid-template-columns: minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr)}@media(max-width:700px){.site-footer .footer-main{grid-template-columns:1fr}.reading-room{padding-block:32px}}
+/* Monthly curated reading in footer */
+.site-footer .footer-main{grid-template-columns:minmax(0,1.35fr) minmax(0,.65fr) minmax(0,1.25fr) minmax(0,.75fr)}.footer-reading-month,.footer-reading-empty{font-size:13px;color:#bdb9b3;margin:0 0 12px}.footer-col-reading .footer-writing-title{overflow-wrap:anywhere}@media(max-width:900px){.site-footer .footer-main{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.site-footer .footer-main{grid-template-columns:1fr}}
