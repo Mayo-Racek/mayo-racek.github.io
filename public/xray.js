@@ -148,6 +148,9 @@
   }
 
   function open(trigger, focus) {
+    if (trigger && !isOpen) window.siteAnalytics?.track('xrayOpened', {
+      actionId: 'inspectEvents', actionLocation: trigger === fab ? 'floating' : trigger.closest('footer') ? 'footer' : 'homeWriting'
+    });
     lastTrigger = trigger || null;
     isOpen = true;
     renderAll();

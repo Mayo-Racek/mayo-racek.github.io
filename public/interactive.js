@@ -122,6 +122,22 @@
     bar.setAttribute('aria-hidden', 'true');
     bar.innerHTML = '<span></span>';
     document.body.appendChild(bar);
+    const signal = name => window.siteAnalytics?.track(name, { actionId: name, actionLocation: 'article' });
+    let started = false, finished = false, visibleSeconds = 0, depth = 0;
+    window.addEventListener('mrconsentchange', () => { visibleSeconds = 0; started = false; depth = 0; });
+    const clock = setInterval(() => {
+      if (document.hidden || !document.hasFocus() || depth <= 0) return;
+      visibleSeconds++;
+      if (!started && visibleSeconds >= 10) {
+        started = true;
+        signal('articleReadingStarted');
+      }
+      if (!finished && visibleSeconds >= 45 && depth >= 0.9) {
+        finished = true;
+        signal('articleReadingCompleted');
+        clearInterval(clock);
+      }
+    }, 1000);
     const content = article.querySelector('.blog-article-content') || article;
     let ticking = false;
     const update = () => {
@@ -129,6 +145,7 @@
       const rect = content.getBoundingClientRect();
       const total = rect.height - window.innerHeight * 0.6;
       const progress = total > 0 ? Math.min(1, Math.max(0, -rect.top / total)) : 0;
+      depth = progress;
       bar.style.setProperty('--progress', progress.toFixed(4));
     };
     const request = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
@@ -195,6 +212,7 @@
           try { ok = document.execCommand('copy'); } catch (__) { ok = false; }
           area.remove();
         }
+        if (ok) signal('codeCopied');
         label.textContent = ok ? 'Copied' : 'Press Ctrl+C';
         button.classList.toggle('is-copied', ok);
         clearTimeout(timer);
@@ -204,7 +222,15 @@
     });
 
     // Play the execution diagram only while it is on screen
-    const diagram = article.querySelector('.flow-diagram');
+    const diagram = article.querySelector('.flow-diagram, .article-figure');
+    if (diagram && 'IntersectionObserver' in window) {
+      new IntersectionObserver((entries, observer) => {
+        if (entries.some(e => e.intersectionRatio >= 0.35)) {
+          signal('diagramViewed');
+          observer.disconnect();
+        }
+      }, { threshold: 0.35 }).observe(diagram);
+    }
     if (diagram && !reduceMotion && 'IntersectionObserver' in window) {
       new IntersectionObserver(entries => {
         entries.forEach(entry => diagram.classList.toggle('is-playing', entry.isIntersecting));
