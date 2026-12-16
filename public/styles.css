@@ -1532,6 +1532,3 @@ body{background:#101317;color:var(--ink)}
  .site-footer .footer-social{margin-left:-7px}
  .site-footer .footer-bottom{flex-direction:column;align-items:flex-start;margin-top:12px}
 }
-
-/* Editorial reading */
-.reading-room{border-top:1px solid var(--line);padding-block:48px 64px}.reading-room h2{font-size:clamp(30px,3vw,42px);margin:12px 0}.reading-room p{max-width:70ch}.reading-room ul{list-style:none;padding:0;margin:24px 0 0}.reading-room li{border-top:1px solid var(--line);padding:18px 0}.reading-room li p{margin:6px 0}.site-footer .footer-main{grid-template-columns: minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr)}@media(max-width:700px){.site-footer .footer-main{grid-template-columns:1fr}.reading-room{padding-block:32px}}
