@@ -115,7 +115,7 @@ function footer(base,active){
  const connect='<div class="footer-social">'+socialLinks('footer')+'</div>';
  return '<footer class="site-footer"><div class="site-container footer-main">'+
   '<div class="footer-brand"><a class="brand" href="'+path('',base)+'"><img class="brand-icon" src="'+path('favicon.svg',base)+'?v=3" width="28" height="28" alt="" aria-hidden="true"/><strong>Mayo Racek</strong></a><p>Data engineering, analytics and AI. Notes on measurement architecture, cloud data and trustworthy AI systems.</p><p class="footer-location"><span class="footer-dot" aria-hidden="true"></span>Based in Slovakia · Working internationally</p></div>'+
-  col('Explore',explore,'footer-col-explore')+col('Worth reading',readingRoom(),'footer-col-reading')+col('Connect',connect,'footer-col-connect')+
+  col('Explore',explore,'footer-col-explore')+col('Connect',connect,'footer-col-connect')+col('Worth reading',readingRoom(),'footer-col-reading')+
   '</div><div class="site-container footer-bottom"><span>© '+new Date().getFullYear()+' Mayo Racek</span><span class="footer-bottom-links"><a href="'+path('rss.xml',base)+'" data-track-ignore>RSS</a>'+(measurement.enabled?'<button class="consent-footer-toggle" type="button" data-consent-open>Cookie settings</button>':'')+'<button class="xray-footer-toggle" type="button" data-xray-open hidden>See what this site tracks <span aria-hidden="true">{ }</span></button><a class="footer-back-top" href="#main-content" data-track-ignore>Back to top <span aria-hidden="true">↑</span></a></span></div></footer>';
 }
 function shell({title,description,body,active='home',base='/',canonical='',og='website'}){
