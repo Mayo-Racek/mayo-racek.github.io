@@ -1,4 +1,5 @@
 import { seriesPosts } from './articles.mjs';
+import { verifiedAnalyticsPosts } from './verified-analytics.mjs';
 /** Mayo Racek site content and HTML renderers.
  *  Single source of truth: edit the service, project and article arrays below.
  *  No published outcomes, client names, testimonials or invented dates.
@@ -16,6 +17,7 @@ export const profile = {
 
 // Public writing. Publish only completed, reviewed articles.
 export const posts = [
+...verifiedAnalyticsPosts,
 ...seriesPosts,
   {
     "slug": "start-with-the-problem",
@@ -388,3 +390,4 @@ export function renderNotFound(base='/'){
  const body=`<section class="page-hero small-hero"><div class="site-container"><span class="kicker">404 / PAGE NOT FOUND</span><h1>That page isn't <em>here.</em></h1><p>Try the homepage or browse the blog for recent writing.</p><div class="hero-actions"><a class="btn btn-primary" href="${path('',base)}">Go home <span aria-hidden="true">↗</span></a></div></div></section>`;
  return shell({title:'Page not found',body,active:'home',base});
 }
+
