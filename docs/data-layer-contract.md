@@ -28,7 +28,7 @@ window.dataLayer.push({
   page: {
     pageType: 'article',
     pagePath: '/blog/verified-analytics-from-event-to-metric/',
-    pageTitle: 'Verified Analytics 1/3 — What does a registration mean?',
+    pageTitle: 'Verified Analytics 1/3 — When conversational analytics helps',
     language: 'en',
     canonicalUrl: 'https://www.mayoracek.com/blog/verified-analytics-from-event-to-metric/'
   },

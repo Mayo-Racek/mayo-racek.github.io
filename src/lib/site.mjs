@@ -179,7 +179,7 @@ export function renderHome(base='/'){
  return shell({title:'Home',description:'Mayo Racek designs measurement architectures, scalable data pipelines and applied AI solutions, and writes about the engineering principles behind them.',body:hero+writing,active:'home',base,canonical:'/'});
 }
 export function renderBlog(base='/'){
- const body=`<section class="page-hero small-hero"><div class="site-container"><h1>Blog</h1><p>Verified Analytics follows one registration drop from the first question to a production answer. Read the three parts in order.</p></div></section><section class="section blog-listing"><div class="site-container"><div class="post-grid">${posts.map(x=>postCard(x,base)).join('')}${articlePreviews.map(previewCard).join('')}</div></div></section>`;
+ const body=`<section class="page-hero small-hero"><div class="site-container"><h1>Blog</h1><p>Explore conversational analytics in three parts. Decide when to use it, try BigQuery Studio and build an app you can measure.</p></div></section><section class="section blog-listing"><div class="site-container"><div class="post-grid">${posts.map(x=>postCard(x,base)).join('')}${articlePreviews.map(previewCard).join('')}</div></div></section>`;
  return shell({title:'Blog',description:'Practical articles on measurement, cloud data engineering and trustworthy AI systems by Mayo Racek.',body,active:'blog',base,canonical:'/blog/'});
 }
 // Build-time syntax highlighting for article code (no client-side library).
