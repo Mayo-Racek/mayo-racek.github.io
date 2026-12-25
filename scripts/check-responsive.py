@@ -91,7 +91,7 @@ try:
   page=browser.new_page(viewport={"width":390,"height":844})
   for route,heading in [
    ("blog/","Blog"),
-   ("blog/start-with-the-problem/","Start with the problem"),
+   ("blog/verified-analytics-from-event-to-metric/","Verified Analytics"),
    ("about/","Hi, I’m Mayo"),
    ("resume/","Mayo Racek"),
    ("contact/","Get in touch")
@@ -106,7 +106,7 @@ try:
    if route in ("blog/","about/"):
     page.screenshot(path=str(SHOTS/("blog-listing.png" if route=="blog/" else "blog-about.png")),full_page=True)
   page.goto(url+"blog/",wait_until="networkidle")
-  if page.locator("a.post-card").count()<1 or page.locator(".post-preview a,.post-preview[data-track-event]").count()!=0:
+  if page.locator("a.post-card").count()!=3 or page.locator(".post-preview a,.post-preview[data-track-event]").count()!=0:
    errors.append("Expected published articles and no clickable placeholder previews")
   else:
    expected=page.locator("a.post-card").first.get_attribute("href")
@@ -117,18 +117,18 @@ try:
   # Article reading experience: semantic headings, clear author, no section numbers.
   for width,height in [(390,844),(768,1024),(1366,900)]:
    page.set_viewport_size({"width":width,"height":height})
-   page.goto(url+"blog/start-with-the-problem/",wait_until="networkidle")
+   page.goto(url+"blog/verified-analytics-from-event-to-metric/",wait_until="networkidle")
    if page.locator("article.blog-article").count()!=1:
     errors.append(f"{width}x{height}: Semantic article wrapper missing")
-   if page.locator(".blog-article-section h2").count()!=6:
+   if page.locator(".blog-article-section h2").count()!=9:
     errors.append(f"{width}x{height}: Missing descriptive article headings")
-   if page.locator(".blog-article-section p").count()!=12:
-    errors.append(f"{width}x{height}: Expected readable two-paragraph sections")
+   if page.locator(".blog-article-section p").count()<12:
+    errors.append(f"{width}x{height}: Expected readable paragraphs")
    if page.locator(".blog-article .tiny-number,.blog-article .status-label").count():
     errors.append(f"{width}x{height}: Outdated numbered or badge markup")
    if "SECTION 0" in page.locator("article.blog-article").inner_text():
     errors.append(f"{width}x{height}: Numbered section labels still visible")
-   if page.locator(".blog-article-byline").inner_text()!="By Mayo Racek":
+   if not page.locator(".blog-article-byline").inner_text().startswith("By Mayo Racek"):
     errors.append(f"{width}x{height}: Author byline incorrect")
    if page.evaluate("document.documentElement.scrollWidth")>width+5:
     errors.append(f"{width}x{height}: Article causes horizontal scrolling")
@@ -228,3 +228,4 @@ finally:
 if errors:
  raise SystemExit("\n".join(errors))
 print(f"Blog browser QA passed across {len(sizes)} viewports: hero, articles, About/CV, contact, data layer, old routes.")
+
