@@ -1,7 +1,7 @@
 # Blog publishing and tracking guide — mayoracek.com
 
 ## Current public site
-- **Home:** personal portrait, "Engineering data for an AI-driven world.", 17+ years in data and analytics (enterprise consulting details remain on About and CV), two purposeful links (Blog and About), the three parts of Verified Analytics, without repetitive subheadings.
+- **Home:** personal portrait, "Engineering data for an AI-driven world.", 17+ years in data and analytics (enterprise consulting details remain on About and CV), two purposeful links (Blog and About), the four parts of Verified Analytics, without repetitive subheadings.
 - **Blog:** a small collection of complete technical articles.
 - **About:** four short, unnumbered alternating sections on the person, professional work, family life, and curiosity/astronomy, plus the downloadable CV.
 - **Resume:** verifiable career history and the same generated PDF.
@@ -36,5 +36,5 @@ Static HTML, canonical URLs, a filtered XML sitemap, honest personal/author stru
 Keep the homepage short. Improving article quality takes priority over adding visuals, sales modules or unnecessary schema.
 
 ## Article preview cards
-The three Verified Analytics posts appear in reading order on Home and Blog. There are no preview cards.
+The four Verified Analytics posts appear in reading order on Home and Blog. There are no preview cards.
 

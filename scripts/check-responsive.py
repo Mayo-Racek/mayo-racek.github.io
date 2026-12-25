@@ -106,7 +106,7 @@ try:
    if route in ("blog/","about/"):
     page.screenshot(path=str(SHOTS/("blog-listing.png" if route=="blog/" else "blog-about.png")),full_page=True)
   page.goto(url+"blog/",wait_until="networkidle")
-  if page.locator("a.post-card").count()!=3 or page.locator(".post-preview a,.post-preview[data-track-event]").count()!=0:
+  if page.locator("a.post-card").count()!=4 or page.locator(".post-preview a,.post-preview[data-track-event]").count()!=0:
    errors.append("Expected published articles and no clickable placeholder previews")
   else:
    expected=page.locator("a.post-card").first.get_attribute("href")
@@ -117,6 +117,11 @@ try:
   # Article reading experience: semantic headings, clear author, no section numbers.
   for width,height in [(390,844),(768,1024),(1366,900)]:
    page.set_viewport_size({"width":width,"height":height})
+   page.goto(url+"blog/verified-analytics-ga4-lab/",wait_until="networkidle")
+   if page.locator("a[download][href='/downloads/analytics-lab.zip']").count()!=1:
+    errors.append("Missing GA4 practice download")
+   if page.evaluate("document.documentElement.scrollWidth")>width+5:
+    errors.append(f"{width}x{height}: GA4 lab causes horizontal scrolling")
    page.goto(url+"blog/verified-analytics-from-event-to-metric/",wait_until="networkidle")
    if page.locator("article.blog-article").count()!=1:
     errors.append(f"{width}x{height}: Semantic article wrapper missing")

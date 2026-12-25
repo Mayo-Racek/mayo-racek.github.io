@@ -196,13 +196,13 @@ must(intake,'projectBriefEmailPrepared','Mailto-only intent');
 const interactiveCss=path.join(dist,'interactive.css');
 if(!fs.existsSync(interactiveCss))errors.push('Interactive stylesheet missing');
 else for(const needle of ['prefers-reduced-motion','.xray-panel','.code-block','.article-toc'])must(read(interactiveCss),needle,'Interactive layer CSS');
-absent(blog,'class="blog-filter"','Keep all three parts together');
+absent(blog,'class="blog-filter"','Keep all four parts together');
 must(analytics,'function describe(link)','Read-only X-ray link description');
-const order=['verified-analytics-from-event-to-metric','verified-analytics-practical-lab','verified-analytics-evidence-backed-ai'];
-if(posts.length!==3||articlePreviews.length)errors.push('Expected only the three Verified Analytics articles');
+const order=['verified-analytics-from-event-to-metric','verified-analytics-practical-lab','verified-analytics-evidence-backed-ai','verified-analytics-ga4-lab'];
+if(posts.length!==4||articlePreviews.length)errors.push('Expected only the four Verified Analytics articles');
 for(const [index,slug] of order.entries()){
  const entry=posts[index];
- if(entry.slug!==slug || !entry.title.startsWith('Verified Analytics '+(index+1)+'/3') || JSON.stringify(entry.series.parts)!==JSON.stringify(order))errors.push('Series order '+slug);
+ if(entry.slug!==slug || !entry.title.startsWith('Verified Analytics '+(index+1)+'/4') || JSON.stringify(entry.series.parts)!==JSON.stringify(order))errors.push('Series order '+slug);
  for(const other of order)if(other!==slug)must(page('blog/'+slug+'/'),'/blog/'+other+'/','Series link '+other);
  const html=page('blog/'+slug+'/');
  if(index>0)must(html,'class="code-block"','Highlighted code blocks '+slug);
