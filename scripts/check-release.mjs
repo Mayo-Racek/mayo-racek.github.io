@@ -33,7 +33,7 @@ for(const route of routes){
 const page=(route)=>pages.get(route)||'';
 const home=page('');
 const blog=page('blog/');
-const post=page('blog/start-with-the-problem/');
+const post=page('blog/'+posts[0].slug+'/');
 const about=page('about/');
 const resume=page('resume/');
 const contact=page('contact/');
@@ -48,7 +48,7 @@ must(home,'Read my blog','Primary blog CTA');
 must(home,'About me','Secondary about CTA');
 must(home,'heroReadBlog','Stable blog CTA action ID');
 must(home,'heroAboutMe','About CTA action ID');
-must(home,'Latest from my blog','Latest writing headline');
+must(home,'Verified Analytics','Latest writing headline');
 absent(home,'Ideas and lessons from data engineering','Redundant blog subtitle removed');
 absent(home,'<span class="kicker">THE BLOG</span>','Redundant blog eyebrow removed');
 must(home,'class="brand-icon"','Visible brand icon');
@@ -104,23 +104,25 @@ must(post,'class="blog-article"','Semantic long-form article');
 must(post,'class="blog-article-header"','Editorial article header');
 must(post,'class="blog-article-content"','Article reading column');
 must(post,'class="blog-article-deck"','Article summary');
-if((post.match(/class="blog-article-section"/g)||[]).length!==6)errors.push('Expected six meaningful article sections');
-if((post.match(/<section class="blog-article-section"[^>]*><h2/g)||[]).length!==6)errors.push('Article must have six descriptive H2 headings');
+if((post.match(/class="blog-article-section"/g)||[]).length!==posts[0].sections.length)errors.push('Expected all expected article sections');
+if((post.match(/<section class="blog-article-section"[^>]*><h2/g)||[]).length!==posts[0].sections.length)errors.push('Article must have all descriptive H2 headings');
 if((post.match(/<p>/g)||[]).length<12)errors.push('Article paragraphs have not been separated for readability');
 absent(post,'SECTION 0','Unnecessary numbered section labels removed');
 absent(post,'FIELD NOTE','Redundant article type label removed');
 absent(post,'class="tiny-number"','Legacy article numbering markup removed');
-for(const heading of ['Define the contract before choosing tools','Trace the full system, not just the dashboard','Make verification part of delivery'])must(post,heading,'Meaningful editorial heading');
+for(const [heading] of posts[0].sections)must(post,heading,'Meaningful editorial heading');
 must(post,'"@type":"BlogPosting"','BlogPosting JSON-LD');
 must(post,'"@type":"BreadcrumbList"','Article breadcrumb JSON-LD');
-must(post,'A request is not yet a problem statement','Real full-length article');
+must(post,'The question after the dashboard','Real full-length article');
 absent(post,'contact-band','Removed article sales CTA');
 must(about,'father of three','Human About Me');
-must(about,'football','Personal interests');
+for(const html of [home,blog,about,...posts.map(p=>page('blog/'+p.slug+'/'))]){
+ if(/football|statsbomb|\bscout\b/i.test(html))errors.push('Unexpected sports content in published pages');
+}
 must(about,'astronomy','Personal astronomy interest');
 must(about,'Fortune 200','Enterprise experience in About');
 if((about.match(/class="about-story-row"/g)||[]).length!==4)errors.push('Expected four alternating About chapters');
-must(about,'Family and football','Family chapter heading');
+must(about,'Family life','Family chapter heading');
 must(about,'A curious mind','Curiosity chapter heading');
 absent(about,'class="about-story-index"','Redundant About numbering');
 must(about,'What I do','Direct professional heading');
@@ -194,12 +196,16 @@ must(intake,'projectBriefEmailPrepared','Mailto-only intent');
 const interactiveCss=path.join(dist,'interactive.css');
 if(!fs.existsSync(interactiveCss))errors.push('Interactive stylesheet missing');
 else for(const needle of ['prefers-reduced-motion','.xray-panel','.code-block','.article-toc'])must(read(interactiveCss),needle,'Interactive layer CSS');
-must(blog,'class="blog-filter"','Blog topic filter');
+absent(blog,'class="blog-filter"','Keep all three parts together');
 must(analytics,'function describe(link)','Read-only X-ray link description');
-// Agent series: real content blocks, no read-time or video references, figures that exist.
-for(const slug of ['how-i-build-ai-agents-i-can-trust','scout-verified-conversational-analytics-agent','aria-gtm-agent-without-production-access']){
+const order=['verified-analytics-from-event-to-metric','verified-analytics-practical-lab','verified-analytics-evidence-backed-ai'];
+if(posts.length!==3||articlePreviews.length)errors.push('Expected only the three Verified Analytics articles');
+for(const [index,slug] of order.entries()){
+ const entry=posts[index];
+ if(entry.slug!==slug || !entry.title.startsWith('Verified Analytics '+(index+1)+'/3') || JSON.stringify(entry.series.parts)!==JSON.stringify(order))errors.push('Series order '+slug);
+ for(const other of order)if(other!==slug)must(page('blog/'+slug+'/'),'/blog/'+other+'/','Series link '+other);
  const html=page('blog/'+slug+'/');
- must(html,'class="code-block"','Highlighted code blocks '+slug);
+ if(index>0)must(html,'class="code-block"','Highlighted code blocks '+slug);
  must(html,'class="article-toc"','Table of contents '+slug);
  must(html,'class="article-series"','Series navigation '+slug);
  must(html,'class="article-figure"','Figures '+slug);
@@ -210,7 +216,7 @@ for(const slug of ['how-i-build-ai-agents-i-can-trust','scout-verified-conversat
  for(const m of html.matchAll(/href="\/(downloads\/[^"]+)"/g))if(!fs.existsSync(path.join(dist,m[1])))errors.push('Missing download '+m[1]);
 }
 const retired=read(path.join(dist,'blog/agentic-core-building-a-reliable-agent-harness/index.html'));
-must(retired,'url=/blog/how-i-build-ai-agents-i-can-trust/','Retired article redirects');
+must(retired,'url=/blog/verified-analytics-evidence-backed-ai/','Retired article redirects');
 must(retired,'noindex','Retired article not indexed');
 absent(sitemapXml,'agentic-core-building','Retired article not in sitemap');
 // SEO / GEO: one doctype, large social previews that exist, feeds and app metadata.
@@ -250,3 +256,4 @@ for(const group of ['C0002','C0003','C0004'])must(consentJs,group,'Consent group
 for(const signal of ['analytics_storage','ad_user_data','ad_personalization','functionality_storage'])must(consentJs,signal,'Consent Mode v2 signal');
 if(errors.length){console.error(errors.join('\n'));process.exitCode=1}
 else console.log('Blog release passed:',pages.size,'routes, unchanged data-layer contract, author identity, privacy, CV, and internal links.');
+

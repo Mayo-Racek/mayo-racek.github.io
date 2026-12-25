@@ -1,4 +1,3 @@
-import { seriesPosts } from './articles.mjs';
 import { verifiedAnalyticsPosts } from './verified-analytics.mjs';
 /** Mayo Racek site content and HTML renderers.
  *  Single source of truth: edit the service, project and article arrays below.
@@ -16,44 +15,7 @@ export const profile = {
 };
 
 // Public writing. Publish only completed, reviewed articles.
-export const posts = [
-...verifiedAnalyticsPosts,
-...seriesPosts,
-  {
-    "slug": "start-with-the-problem",
-    "category": "Data engineering",
-    "title": "Start with the problem, not the platform",
-    "excerpt": "Before choosing a platform, define the decision it needs to support, the data contract and how you will test the result.",
-    "status": "Field note",
-    "sections": [
-      [
-        "A request is not yet a problem statement",
-        "A team asks for a dashboard, more tracking or an AI agent. That is a proposed solution, not necessarily the underlying need. I start by asking what decision is difficult today, what manual work stands in the way, who is affected and how we would recognize an improvement.\n\n A dashboard is useful if someone acts on it. Automation is useful if it reliably removes a bottleneck. Without this connection, sophisticated engineering can produce very little value."
-      ],
-      [
-        "Define the contract before choosing tools",
-        "Once the outcome is clear, I make inputs and outputs explicit. For measurement, that means defining the business action, its event name, permitted properties, identity rules, consent dependencies and acceptance criteria.\n\n For data models, it means specifying grain, metric definitions, freshness expectations and ownership. For AI workflows, it means allowed tasks, authoritative sources, tool permissions, human approvals and failure behavior. A written contract gives engineers and stakeholders something concrete to test."
-      ],
-      [
-        "Trace the full system, not just the dashboard",
-        "A website event may travel through the data layer, client-side tagging, a server-side collection endpoint, an analytics platform and an export into a warehouse. Other tools follow different paths.\n\n When reported numbers disagree, I inspect each boundary rather than assume the dashboard is wrong. I check the browser action, request payload, identifiers, consent conditions, delivery timing, deduplication and transformation logic. The same mindset applies to AI: inspect retrieval, instructions, tool calls, execution traces and final actions as one connected workflow."
-      ],
-      [
-        "Make verification part of delivery",
-        "Tests should follow real journeys, including failure paths. I want explicit cases for consent choices, missing inputs, duplicate events, navigation changes and late-arriving data.\n\n In the warehouse, reconciliation and freshness monitoring help distinguish expected differences from defects. For agents, evaluations should cover correct outcomes, incorrect tool use, denied actions and escalation to a human. A feature is not delivered simply because the happy-path demo works. A UAT sign-off should reference test cases and evidence, not only a stakeholder impression."
-      ],
-      [
-        "Build automation with boundaries",
-        "Repetitive review work is a promising AI use case, but an agent is not automatically safer or faster than a deterministic script.\n\n Start with the simplest reliable mechanism. When reasoning across varied inputs genuinely helps, keep access narrow, record tool operations, validate proposed changes and require approval for consequential actions. Give operators a way to stop, inspect and reverse a workflow. Evaluate the cost of accepted results rather than the number of model calls."
-      ],
-      [
-        "What a successful solution looks like",
-        "A good outcome is not a long list of technologies. It is a process someone can explain, evidence that it produces the intended result, and an operating model that survives after the original engineer steps away.\n\n I look for clarity of purpose, privacy and security by design, repeatable tests, understandable ownership and an honest account of limitations. The goal is useful engineering that earns trust."
-      ]
-    ]
-  }
-];
-
+export const posts = verifiedAnalyticsPosts;
 const esc = (v='') => String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const external=(url,text,label='')=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer"${label?` aria-label="${esc(label)}"`:''}>${text}</a>`;
 const arrow='<span aria-hidden="true">↗</span>';
@@ -193,15 +155,12 @@ function shell({title,description,body,active='home',base='/',canonical='',og='w
 }
 
 // Retired posts keep their URL and send readers to the article that replaced them.
-export const retiredPosts = Object.freeze({'agentic-core-building-a-reliable-agent-harness':'how-i-build-ai-agents-i-can-trust'});
+export const retiredPosts = Object.freeze({'agentic-core-building-a-reliable-agent-harness':posts[2].slug, 'how-i-build-ai-agents-i-can-trust':posts[2].slug, 'start-with-the-problem':posts[0].slug, 'aria-gtm-agent-without-production-access':posts[2].slug});
 export function renderRedirect(slug){
  const target='https://www.mayoracek.com/blog/'+retiredPosts[slug]+'/';
  return '<html lang="en"><head><meta charset="utf-8"/><title>Moved</title><meta name="robots" content="noindex, follow"/><link rel="canonical" href="'+target+'"/><meta http-equiv="refresh" content="0; url=/blog/'+retiredPosts[slug]+'/"/></head><body><p>This article has moved: <a href="/blog/'+retiredPosts[slug]+'/">read the new version</a>.</p></body></html>';
 }
-export const articlePreviews = [
- {category:'Measurement architecture', title:'Designing a measurement framework that works', excerpt:'A preview of an upcoming article about business goals, event contracts and reliable measurement.'},
- {category:'Data engineering', title:'Building reliable data pipelines with BigQuery', excerpt:'A preview of an upcoming article on data modelling, quality checks and operational reliability.'},
-];
+export const articlePreviews = [];
 const categoryKey=c=>String(c).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 function previewCard(p){
  return '<section class="post-card post-preview" data-category="'+categoryKey(p.category)+'" data-nosnippet><div class="post-topline"><span>'+esc(p.category)+'</span></div><h3>'+esc(p.title)+'</h3><p>'+esc(p.excerpt)+'</p><span class="preview-label">Article preview · Coming soon</span></section>';
@@ -216,18 +175,11 @@ function readingRoom(){
 }
 export function renderHome(base='/'){
  const hero='<section class="hero"><div class="hero-shine hero-shine-a"></div><div class="hero-shine hero-shine-b"></div><div class="site-container hero-grid"><div class="hero-copy"><div class="eyebrow"><span class="eyebrow-rule"></span><span class="eyebrow-item">MEASUREMENT ARCHITECTURE</span> <span class="mid-dot">·</span> <span class="eyebrow-item">DATA ENGINEERING</span> <span class="mid-dot">·</span> <span class="eyebrow-item">APPLIED AI SOLUTIONS</span></div><h1><span class="headline-desktop">Engineering data for an <em>AI-driven world.</em></span><span class="headline-mobile">Engineering data for an <em><span class="nowrap">AI-driven</span> world.</em></span></h1><p class="hero-intro">I help businesses build reliable measurement architectures, scalable data pipelines and practical AI solutions. I write about the technologies, challenges and engineering principles behind them.</p><div class="hero-actions"><a class="btn btn-primary" data-track-event="ctaClicked" data-track-id="heroReadBlog" data-track-location="hero" href="'+path('blog/',base)+'">Read my blog <span aria-hidden="true">↗</span></a><a class="btn btn-outline" data-track-event="ctaClicked" data-track-id="heroAboutMe" data-track-location="hero" href="'+path('about/',base)+'">About me <span aria-hidden="true">↗</span></a></div><div class="hero-signoff"><span class="little-line"></span><p>17+ years in data and analytics.</p></div></div><div class="hero-visual" aria-label="Portrait of Mayo Racek"><div class="orb orb-a"></div><div class="orb orb-b"></div><div class="portrait-floor"></div><img class="portrait" src="'+path('mayo-portrait-cropped.webp',base)+'" width="415" height="643" fetchpriority="high" decoding="async" alt="Mayo Racek, data engineer and writer"/></div></div><div class="hero-bottom-fade"></div></section>';
- const writing='<section class="section home-writing" aria-labelledby="latest-writing-title"><div class="site-container"><div class="section-head"><h2 id="latest-writing-title">Latest from my blog</h2><button class="lab" type="button" data-xray-open hidden>Inspect live events ↗</button></div><div class="post-grid">'+posts.slice(0,3).map(p=>postCard(p,base)).join('')+articlePreviews.slice(0,Math.max(0,3-posts.length)).map(previewCard).join('')+'</div>'+(posts.length+articlePreviews.length>3?'<a class="text-link home-writing-all" data-track-event="ctaClicked" data-track-id="homeAllArticles" data-track-location="homeWriting" href="'+path('blog/',base)+'">All articles <span aria-hidden="true">↗</span></a>':'')+'</div></section>';
+ const writing='<section class="section home-writing" aria-labelledby="latest-writing-title"><div class="site-container"><div class="section-head"><h2 id="latest-writing-title">Verified Analytics</h2><button class="lab" type="button" data-xray-open hidden>Inspect live events ↗</button></div><div class="post-grid">'+posts.slice(0,3).map(p=>postCard(p,base)).join('')+articlePreviews.slice(0,Math.max(0,3-posts.length)).map(previewCard).join('')+'</div>'+(posts.length+articlePreviews.length>3?'<a class="text-link home-writing-all" data-track-event="ctaClicked" data-track-id="homeAllArticles" data-track-location="homeWriting" href="'+path('blog/',base)+'">All articles <span aria-hidden="true">↗</span></a>':'')+'</div></section>';
  return shell({title:'Home',description:'Mayo Racek designs measurement architectures, scalable data pipelines and applied AI solutions, and writes about the engineering principles behind them.',body:hero+writing,active:'home',base,canonical:'/'});
 }
-function blogFilter(){
- const items=[...posts,...articlePreviews];
- const categories=[...new Set(items.map(p=>p.category))];
- if(categories.length<2)return '';
- const chip=(key,label,count,active)=>'<button type="button" class="filter-chip'+(active?' is-active':'')+'" data-filter="'+key+'" aria-pressed="'+active+'">'+esc(label)+'<span class="chip-count">'+count+'</span></button>';
- return '<div class="blog-filter" role="group" aria-label="Filter articles by topic" hidden>'+chip('all','All',items.length,true)+categories.map(c=>chip(categoryKey(c),c,items.filter(p=>p.category===c).length,false)).join('')+'</div>';
-}
 export function renderBlog(base='/'){
- const body=`<section class="page-hero small-hero"><div class="site-container"><h1>Blog</h1></div></section><section class="section blog-listing"><div class="site-container">${blogFilter()}<div class="post-grid">${posts.map(x=>postCard(x,base)).join('')}${articlePreviews.map(previewCard).join('')}</div></div></section>`;
+ const body=`<section class="page-hero small-hero"><div class="site-container"><h1>Blog</h1><p>Explore conversational analytics in three parts. Decide when to use it, try BigQuery Studio and build an app you can measure.</p></div></section><section class="section blog-listing"><div class="site-container"><div class="post-grid">${posts.map(x=>postCard(x,base)).join('')}${articlePreviews.map(previewCard).join('')}</div></div></section>`;
  return shell({title:'Blog',description:'Practical articles on measurement, cloud data engineering and trustworthy AI systems by Mayo Racek.',body,active:'blog',base,canonical:'/blog/'});
 }
 // Build-time syntax highlighting for article code (no client-side library).
@@ -351,11 +303,11 @@ export function renderAbout(base='/'){
  const chapters=[
   ['My background','My career began in digital marketing and measurement. Over time, it expanded into analytics architecture, cloud data engineering and automation. What has stayed constant is my interest in understanding how systems work and how to make them better.'],
   ['What I do','I have more than 17 years of experience in data and analytics, including six years supporting global measurement and analytics for a Fortune 200 company as a consultant. My work spans measurement frameworks, consent-aware tracking, cloud data platforms, data quality, analytics and activation. I am also developing AI agents and exploring how to evaluate, secure and operate them responsibly.'],
-  ['Family and football','I am a husband and father of three. Family comes first, and football has been a lifelong passion. I enjoy the game itself, the discipline behind it and the way it brings people together.'],
+  ['Family life','I am a husband and father of three. Family comes first for me.'],
   ['A curious mind','Astronomy has fascinated me for years. I enjoy learning about the universe as much as I enjoy exploring new technologies. I value continuous learning and sharing knowledge, especially when something I have learned can help someone else.']
  ];
  const story='<section class="section about-story" aria-label="More about Mayo"><div class="site-container">'+chapters.map(([title,description])=>'<article class="about-story-row"><div class="about-story-heading"><h2>'+esc(title)+'</h2></div><div class="about-story-copy"><p>'+esc(description)+'</p></div></article>').join('')+'<div class="about-story-ending"><p>Questions, feedback or ideas are always welcome.</p><a class="text-link" href="'+path('contact/',base)+'">Get in touch <span aria-hidden="true">↗</span></a><a class="text-link" href="'+path('blog/',base)+'">Read the blog <span aria-hidden="true">↗</span></a></div></div></section>';
- return shell({title:'About Me',description:'Meet Mayo Racek, a data engineering professional from Slovakia with 17+ years of experience, six years supporting a Fortune 200 company, and interests in family, football, astronomy and AI.',body:hero+story,active:'about',base,canonical:'/about/'});
+ return shell({title:'About Me',description:'Meet Mayo Racek, a data engineering professional from Slovakia with 17+ years of experience, six years supporting a Fortune 200 company, and interests in family, astronomy and AI.',body:hero+story,active:'about',base,canonical:'/about/'});
 }
 
 export function renderResume(base='/'){
@@ -390,4 +342,5 @@ export function renderNotFound(base='/'){
  const body=`<section class="page-hero small-hero"><div class="site-container"><span class="kicker">404 / PAGE NOT FOUND</span><h1>That page isn't <em>here.</em></h1><p>Try the homepage or browse the blog for recent writing.</p><div class="hero-actions"><a class="btn btn-primary" href="${path('',base)}">Go home <span aria-hidden="true">↗</span></a></div></div></section>`;
  return shell({title:'Page not found',body,active:'home',base});
 }
+
 

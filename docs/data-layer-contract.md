@@ -27,10 +27,10 @@ window.dataLayer.push({
   schemaVersion: '1.1.0',
   page: {
     pageType: 'article',
-    pagePath: '/blog/start-with-the-problem/',
-    pageTitle: 'Start with the problem, not the platform',
+    pagePath: '/blog/verified-analytics-from-event-to-metric/',
+    pageTitle: 'Verified Analytics 1/3 — When conversational analytics helps',
     language: 'en',
-    canonicalUrl: 'https://www.mayoracek.com/blog/start-with-the-problem/'
+    canonicalUrl: 'https://www.mayoracek.com/blog/verified-analytics-from-event-to-metric/'
   },
   activity: {
     name: 'viewPage',
@@ -47,11 +47,11 @@ window.dataLayer.push({
   event: 'articleSelected',
   schemaVersion: '1.1.0',
   interaction: {
-    actionId: 'start-with-the-problem',
+    actionId: 'verified-analytics-from-event-to-metric',
     actionLocation: 'blogGrid',
-    targetPath: '/blog/start-with-the-problem/',
+    targetPath: '/blog/verified-analytics-from-event-to-metric/',
     contentType: 'article',
-    contentId: 'start-with-the-problem',
+    contentId: 'verified-analytics-from-event-to-metric',
     formId: null
   },
   activity: {
@@ -179,3 +179,4 @@ Both are **off** until the collector is live (`measurement.enabled` in `src/lib/
 - Cookies after consent: `mr_aid` (random pseudonymous browser ID, 13 months) and `mr_sid` (session, 30 minutes sliding).
 - Adds `pageEngagement` (engagement schema 1.0.0): `engagement.engagedMs` (Engaged Attention Time: visible, focused and active within the last 10 s) and `engagement.maxScrollPct`, sent on `pagehide`.
 - Batches are sent with `navigator.sendBeacon` as `text/plain` JSON to the collector: `{v, sdk, aid, sid, newSession, sentAt, consent, page:{path, referrerHost, viewport, language}, events:[{name, ts, data}]}`. The referrer is reduced to an external host; same-site referrers are dropped.
+
