@@ -117,12 +117,12 @@ try:
   # Article reading experience: semantic headings, clear author, no section numbers.
   for width,height in [(390,844),(768,1024),(1366,900)]:
    page.set_viewport_size({"width":width,"height":height})
-   page.goto(url+"blog/verified-analytics-ga4-lab/",wait_until="networkidle")
-   if page.locator("a[download][href='/downloads/analytics-lab.zip']").count()!=1:
-    errors.append("Missing GA4 practice download")
-   if page.evaluate("document.documentElement.scrollWidth")>width+5:
-    errors.append(f"{width}x{height}: GA4 lab causes horizontal scrolling")
-   page.goto(url+"blog/verified-analytics-from-event-to-metric/",wait_until="networkidle")
+   for slug in ("verified-analytics-tracing-observability", "verified-analytics-evidence-backed-ai", "verified-analytics-practical-lab", "verified-analytics-from-event-to-metric"):
+    page.goto(url+"blog/"+slug+"/",wait_until="domcontentloaded")
+    if page.locator("a[download][href='/downloads/analytics-lab.zip']").count()!=1:
+     errors.append(f"Missing download on {slug}")
+    if page.evaluate("document.documentElement.scrollWidth")>width+5:
+     errors.append(f"{width}x{height}: {slug} causes horizontal scrolling")
    if page.locator("article.blog-article").count()!=1:
     errors.append(f"{width}x{height}: Semantic article wrapper missing")
    if page.locator(".blog-article-section h2").count()!=9:

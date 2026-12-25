@@ -28,7 +28,7 @@ window.dataLayer.push({
   page: {
     pageType: 'article',
     pagePath: '/blog/verified-analytics-from-event-to-metric/',
-    pageTitle: 'Verified Analytics 1/4 — When conversational analytics helps',
+    pageTitle: 'Verified Analytics 1/4 — Start with the GA4 export',
     language: 'en',
     canonicalUrl: 'https://www.mayoracek.com/blog/verified-analytics-from-event-to-metric/'
   },
