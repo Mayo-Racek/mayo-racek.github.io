@@ -116,11 +116,13 @@ must(post,'"@type":"BreadcrumbList"','Article breadcrumb JSON-LD');
 must(post,'A request is not yet a problem statement','Real full-length article');
 absent(post,'contact-band','Removed article sales CTA');
 must(about,'father of three','Human About Me');
-must(about,'football','Personal interests');
+for(const html of [home,blog,about,...posts.map(p=>page('blog/'+p.slug+'/'))]){
+ if(/football|statsbomb|\bscout\b/i.test(html))errors.push('Unexpected sports content in published pages');
+}
 must(about,'astronomy','Personal astronomy interest');
 must(about,'Fortune 200','Enterprise experience in About');
 if((about.match(/class="about-story-row"/g)||[]).length!==4)errors.push('Expected four alternating About chapters');
-must(about,'Family and football','Family chapter heading');
+must(about,'Family life','Family chapter heading');
 must(about,'A curious mind','Curiosity chapter heading');
 absent(about,'class="about-story-index"','Redundant About numbering');
 must(about,'What I do','Direct professional heading');
@@ -197,7 +199,7 @@ else for(const needle of ['prefers-reduced-motion','.xray-panel','.code-block','
 must(blog,'class="blog-filter"','Blog topic filter');
 must(analytics,'function describe(link)','Read-only X-ray link description');
 // Agent series: real content blocks, no read-time or video references, figures that exist.
-for(const slug of ['how-i-build-ai-agents-i-can-trust','scout-verified-conversational-analytics-agent','aria-gtm-agent-without-production-access']){
+for(const slug of ['how-i-build-ai-agents-i-can-trust','aria-gtm-agent-without-production-access']){
  const html=page('blog/'+slug+'/');
  must(html,'class="code-block"','Highlighted code blocks '+slug);
  must(html,'class="article-toc"','Table of contents '+slug);

@@ -21,7 +21,7 @@ The homepage consists of **a compact, portrait-led introduction** ("Engineering 
 ## What was retired
 The Services, service-detail, Work, lab/Aria and duplicate Start public routes were removed. Their source remains available in repository history if a verified consultancy or product offering is intentionally launched in the future. The Contact page is a compact form-first layout with a warm invitation, four social profile links, a topic selector, a message field and one right-aligned **Send Message** button. The copy-to-clipboard control is retired. There is no backend; it opens an email draft for the visitor to review and send.
 
-The About page uses four unnumbered, alternating chapters: personal introduction, data engineering and Fortune 200 consulting experience, family and football, and curiosity (astronomy, AI and knowledge sharing). The browser favicon uses a north-star emblem in the existing brand colors.
+The About page uses four unnumbered, alternating chapters: personal introduction, data engineering and Fortune 200 consulting experience, family life, and curiosity (astronomy, AI and knowledge sharing). The browser favicon uses a north-star emblem in the existing brand colors.
 
 ## Honest editorial policy
 Only complete and technically defensible articles are published. Projects and AI agents must not be presented as launched or completed without documented testing/UAT and appropriate disclosure permission.

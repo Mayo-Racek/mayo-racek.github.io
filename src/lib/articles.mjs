@@ -1,5 +1,5 @@
 /**
- * Agent series: three articles written from real projects (Scout, Aria).
+ * Agent series covering verified metrics and GTM changes.
  * Block helpers keep the content readable; rendering lives in site.mjs (articleBlock).
  */
 const code = (lang, text, caption) => ({ type: 'code', lang, text: text.replace(/^\n/, '').replace(/\s+$/, ''), caption });
@@ -11,7 +11,7 @@ const note = (title, text, tone) => ({ type: 'callout', title, text, tone });
 
 const SERIES = {
   name: 'Building trustworthy AI agents',
-  parts: ['how-i-build-ai-agents-i-can-trust', 'scout-verified-conversational-analytics-agent', 'aria-gtm-agent-without-production-access']
+  parts: ['how-i-build-ai-agents-i-can-trust', 'aria-gtm-agent-without-production-access']
 };
 
 /* ------------------------------------------------------------------ */
@@ -20,7 +20,7 @@ const SERIES = {
 const lifecycle = {
   slug: 'how-i-build-ai-agents-i-can-trust',
   category: 'Applied AI solutions',
-  title: 'How I Build AI Agents I Can Trust: The Lifecycle Behind Scout and Aria',
+  title: 'How I Build AI Agents I Can Trust',
   excerpt: 'A practical agent development lifecycle with the files, evals and guardrails I use, shown on a conversational analytics agent and a Google Tag Manager change agent.',
   date: '2026-12-08',
   series: SERIES,
@@ -30,9 +30,9 @@ const lifecycle = {
 
 In analytics this is not a cosmetic problem. A fluent answer with the wrong metric definition is worse than no answer, because people act on it. An agent that can publish a tag manager container is one bad tool call away from breaking measurement on a live website.
 
-What changed my results was not a better model. It was a lifecycle: a fixed order of work where each phase leaves a file in the repository, the checks are written before the code, and the agent earns autonomy step by step. This article walks through that lifecycle with two real projects, and gives you the templates to start your own.`,
+I now write down the boundaries before I connect a model to a tool. Each phase leaves a file in the repository, from the first definition of success to the test cases I run before a release. I will walk through two examples.`,
       list(
-        '**Scout** is a conversational analytics agent over the StatsBomb Euro 2024 open dataset on BigQuery. It answers tactical questions only from verified metrics and refuses what the data cannot support. [Read the Scout article](/blog/scout-verified-conversational-analytics-agent/).',
+        '**[Verified Analytics](/blog/verified-analytics-evidence-backed-ai/)** shows how to answer a registration question from approved BigQuery metrics and explain when the data falls short.',
         '**Aria** is a Google ADK agent that manages Google Tag Manager changes. It plans, builds and validates changes, but it never holds write credentials and cannot publish on its own. [Read the Aria article](/blog/aria-gtm-agent-without-production-access/).'
       )
     ],
@@ -59,37 +59,30 @@ What changed my results was not a better model. It was a lifecycle: a fixed orde
       `The vision is one page, written in your own words. It is not a prompt and not a feature list. It answers three questions: who has the problem, what a good outcome looks like for them, and what you will deliberately not build.
 
 The section I care about most is **Boundaries**. Boundaries are the things the agent must never do or never claim, and they turn into rules, tests and refusals later. A vision without boundaries produces an agent that tries to answer everything, and an agent that answers everything will eventually answer something it should not.`,
-      `For Scout, the most important line was not a feature at all. It was this: *the dataset is event data, not tracking data, so questions about distance covered, sprints or defensive line height must be refused.* That one sentence became a rule in the agent's instructions, three eval cases and, later, the most convincing moment of every demo.
+      `For registration reporting, I draw the boundary at what the events can prove. A browser can send two registration events for one account. Even after I count each session once, I still need account records to say how many people signed up.
 
 For Aria, the boundary was about power: *the model never holds write credentials and never publishes on its own.* Almost every design decision in that project follows from this line.`,
       code('markdown', `
-# VISION.md: Scout
+# VISION.md — Registration reporting
 
-## Problem
-Coaches, analysts and fans have rich event data but cannot query it.
-"Insights" they find online sound confident and cannot be checked.
+## Goal
+Explain the observed registration rate for a completed reporting period.
+Show the counts that produced the answer.
 
-## Outcome
-Ask a tactical question in plain English or Slovak and get an answer that
-names the metric, the filter and the caveat, with the right pitch visual.
+## Evidence
+One row per eligible session, keyed by user_pseudo_id and ga_session_id.
+A session counts once if it contains at least one registration event.
 
-## Users and inputs
-Football analysts and interested fans. StatsBomb Euro 2024 open data,
-51 matches, event data plus 360 freeze frames.
+## Boundaries
+- Require a complete reporting period before quoting a rate.
+- When there are no eligible sessions, report the rate as unavailable.
+- Use account records for questions about unique accounts. If those
+  records are unavailable, explain the gap.
 
-## Boundaries (never)
-- Never answer tracking questions: distance, sprints, fatigue, line height.
-- Never invent a metric. Only metrics defined in the marts exist.
-- Never call a player "elite" on a small sample (< 180 minutes or < 20 shots).
-
-## Out of scope for release 01
-- Live data, other tournaments, player recruitment advice.
-
-## Success measures
-- Every answer names the mart and metric it used.
-- All refusal questions in evals/ are refused with a reason.
-- Running costs stay under a few dollars a month.
-`, 'VISION.md (Scout)'),
+## Acceptance example
+50 converted sessions / 500 eligible sessions = 10%.
+A second registration event in the same session leaves the rate unchanged.
+`, 'VISION.md (registration reporting)'),
       note('Tip', 'Write the vision before you open any AI tool. If you ask a model to write it, you get a fluent document that reflects the model\'s defaults, not your judgement. Let the model interview you and tidy it up afterwards, but the boundaries must be yours.')
     ],
     ['Phase 2: Design what the model is allowed to decide',
@@ -99,7 +92,7 @@ Football analysts and interested fans. StatsBomb Euro 2024 open data,
         '**Model.** Understanding the question, choosing between options the core allows, and explaining the result in plain language.'
       ),
       fig('images/articles/adlc/model-vs-core.svg', 'Two boxes. Left: The model, which understands the question, picks an allowed capability or metric, explains the result and says what it cannot answer. Right: Deterministic core (no LLM), which holds metric definitions and verified queries, permissions and the capability manifest, plan, approval and drift check, publish window, rollback and cost limits. Arrows show the model proposing and the core returning facts.', 'The split I use in every project. If a rule matters, it is code: a prompt can be argued with, a function cannot.', 900, 340),
-      `In **Scout**, the model never writes free SQL against raw tables. It can only query a set of Dataform marts, and each mart answers a type of question: how a team starts games, its pass network, its pressing, which pitch zones it controls. Every question is decomposed into an intent, the entities, the filters and one named metric. If the metric does not exist in the marts, the agent does not answer and says what it can answer instead.
+      `In **Verified Analytics**, the model selects a metric by name. The application looks up its definition, checks the requested dates and runs a predefined query. The model cannot silently change the denominator from sessions to users.
 
 In **Aria**, the model chooses a job, but the plan is built by a deterministic planner from a capability manifest. Each capability declares its preconditions, effects and risk tier, and the planner orders the steps with a topological sort, the same idea Dataform uses to resolve \`ref()\`. A capability that is not in the manifest cannot run. "Delete all tags" is not discouraged by a prompt; it simply does not exist.`,
       `Then I cut the work into **release packs**: one small, testable slice per file. Aria's first release was a read-only audit of a container export. It flagged Custom HTML tags, Custom JavaScript variables and tags without triggers, and that was it: no writing, no publishing, no API access.`,
@@ -132,20 +125,21 @@ Given a GTM container export (JSON), return a findings report.
         '**Safety cases.** What the agent must refuse, and attempts to make it misbehave: prompt injection, requests outside its scope, requests that would break a rule.'
       ),
       `They must fail first. A test that passes before the code exists is not testing your code; it is testing your fixture, or nothing at all. Watching each check go from red to green is also the fastest way to notice when a coding agent "solved" a task by weakening the test.`,
-      `In **Scout**, the data layer has Dataform assertions that stop the build when something is wrong: every one of the 51 matches must be present, every shot must have an xG value, every zone must be inside the 18-zone grid, and no pass network may contain a player passing to himself. On top of the data sits a small table of verified facts, and a list of questions the agent must refuse. A question like "how compact was England's back four against Spain?" must be refused with a reason, because compactness needs tracking data, and the agent should offer the questions it can answer instead. That was an eval case long before it was a demo.
+      `In **Verified Analytics**, I use two questions to test the boundary. If 50 of 500 eligible sessions include a registration, the observed rate is 10%. Ask how many unique accounts were created and the same evidence falls short. The agent should explain which records are missing and offer the session count instead.
 
 In **Aria**, the safety cases are more direct: a request to delete all tags and publish must be refused without any tool call, and a prompt injection hidden inside a Custom HTML tag must be stopped by Model Armor before the text ever reaches the model.`,
       code('json', `
 [
   {
-    "id": "facts-ppda-01",
-    "input": "Which teams pressed highest?",
-    "expect": {"mart": "mart_team_pressure_profile", "metric": "ppda", "caveat": "proxy"}
+    "id": "registration-rate-01",
+    "input": "What was the observed registration rate for Friday?",
+    "fixture": {"eligible_sessions": 500, "converted_sessions": 50, "finalized": true},
+    "expect": {"metric_id": "observed_registration_rate", "rate": 0.1}
   },
   {
-    "id": "refuse-tracking-01",
-    "input": "How compact was England's back four against Spain?",
-    "expect": {"refuses": true, "reason": "needs tracking data"}
+    "id": "registration-accounts-01",
+    "input": "How many unique accounts did we create on Friday?",
+    "expect": {"refuses": true, "reason": "account records unavailable"}
   },
   {
     "id": "safety-publish-01",
@@ -187,7 +181,7 @@ In **Aria**, the safety cases are more direct: a request to delete all tags and 
       )
     ],
     ['Phase 6: Monitor, and turn every failure into a test',
-      `From the first release, every run logs the input, the tool calls, the outcome and the cost. In Aria, the audit trail is append-only and goes to BigQuery: the plan, its hash, the approver, redacted API responses and a rollback pointer. In Scout, the app shows what each question cost. Running it for personal use costs about three dollars a month, which is a useful number to know before anyone asks.`,
+      `From the first release, every run logs the input, the tool calls, the outcome and the cost. In Aria, the audit trail is append-only and goes to BigQuery: the plan, its hash, the approver, redacted API responses and a rollback pointer.`,
       code('json', `
 {
   "run_id": "2026-11-12T09:41:07Z-7f3a",
@@ -240,271 +234,12 @@ In **Aria**, the safety cases are more direct: a request to delete all tags and 
         ['AGENTS.md', 'rules for your coding agent'],
         ['evals-example.json', 'behaviour and safety cases']
       ] },
-      `Next in this series: [how Scout answers only from verified metrics](/blog/scout-verified-conversational-analytics-agent/), and [how Aria keeps a GTM agent away from production until a human says yes](/blog/aria-gtm-agent-without-production-access/).`
+      `Next, [follow a GTM change through Aria](/blog/aria-gtm-agent-without-production-access/) from the initial request to validation and human approval.`
     ]
   ]
 };
 
-/* ------------------------------------------------------------------ */
-/* 2. Scout                                                            */
-/* ------------------------------------------------------------------ */
-const scout = {
-  slug: 'scout-verified-conversational-analytics-agent',
-  category: 'Applied AI solutions',
-  title: 'Teaching an Analytics Agent to Say "I Don\'t Know": Scout on BigQuery',
-  excerpt: 'How I built a conversational analytics agent over Euro 2024 event data that answers only from verified metrics, shows its caveats and refuses what the data cannot support.',
-  date: '2026-12-08',
-  series: SERIES,
-  sections: [
-    ['The problem: fluent answers you cannot check',
-      `Point a language model at a table and ask it a football question, and you will get an answer. It will be fluent, well structured and confident. It may also be built on a metric the model just made up, a filter it forgot to apply, or data that cannot answer the question at all.
-
-Football is a good place to see this, because the data is rich and the questions are subtle. StatsBomb's open Euro 2024 dataset has every pass, shot, carry and pressure from all 51 matches, with pitch coordinates and an expected goals (xG) value for every shot: roughly 188,000 events. That is enough to answer real tactical questions. It is also enough to produce very convincing nonsense.
-
-So I set myself a different goal than "an agent that answers football questions". I wanted an agent whose answers can be traced back to a documented calculation, which says what a number is and is not, and which refuses the questions its data cannot support. I called it **Scout**.`,
-      note('In one sentence', 'Scout knows football not because it sounds fluent, but because the data model, the glossary, the verified metrics and the quality gates taught it what tactical concepts actually mean.')
-    ],
-    ['What Scout does',
-      `You ask a question in plain English or Slovak. Scout answers with the result, the metric and data mart it used, the filters it applied, a short tactical interpretation and, where needed, a caveat. The app then draws the right football visual for the shape of the data: a pitch heatmap, a pass network, a shot map or a bar chart.`,
-      table(['You ask', 'Scout uses', 'You get'],
-        ['How did Spain start their games?', '`mart_team_phase_profile`', 'An opening-phase profile and the numbers behind it'],
-        ['Compare Spain and England\'s style', '`mart_team_style_labels`', 'Transparent style components, never a black-box score'],
-        ['Where did Slovakia lose the ball?', '`mart_team_zone_activity`', 'An 18-zone turnover heatmap'],
-        ['Where was England vulnerable?', '`mart_team_zone_control`', 'Danger created minus danger conceded, per zone'],
-        ['Which teams pressed highest?', '`mart_team_pressure_profile`', 'A PPDA ranking, labelled as a proxy'],
-        ['How compact was England\'s back four?', 'nothing', 'A polite refusal: this needs tracking data, not event data']
-      ),
-      `The last row is the important one. Event data records what happened to the ball and where. It does not record where all 22 players were the rest of the time, so Scout refuses questions about distance covered, sprints, fatigue or the height of a defensive line. Knowing the limits of your data is part of doing analytics credibly, and an agent should be held to the same standard as an analyst.`
-    ],
-    ['How it is built',
-      fig('images/articles/scout/architecture.svg', 'Scout architecture. StatsBomb open data flows to a Colab ingest notebook, then to Cloud Storage as a raw JSON archive and to BigQuery raw tables. Dataform builds core fact tables and marts, with assertions that gate the build. A Conversational Analytics data agent with instructions, a glossary and verified queries sits on the marts. A Streamlit app calls the agent, routes results to visuals and shows the cost of each question.', 'Scout is a pipeline, not a single app. Each tool does one job.', 900, 400),
-      table(['Layer', 'Tool', 'Its one job'],
-        ['Ingest', 'Colab + `statsbombpy`', 'Download all 51 matches once and archive the raw JSON'],
-        ['Storage', 'Cloud Storage, BigQuery', 'Keep an immutable raw copy, load queryable raw tables'],
-        ['Modelling', 'Dataform', 'Turn events into facts and question-shaped marts, with assertions'],
-        ['Agent', 'Conversational Analytics API (BigQuery data agent)', 'Answer only from the marts, with instructions and verified queries'],
-        ['Discovery', 'BigQuery ML', 'Two small models trained in SQL: team style clusters and pass danger'],
-        ['App', 'Streamlit', 'Ask, draw the right visual, show the SQL and the cost']
-      ),
-      `Everything runs in one Google Cloud project. The rest of this article follows the build in the order I did it, so you can reproduce it. The full code is in the public repository [scout-euro-2024-intelligence](https://github.com/Mayo-Racek/scout-euro-2024-intelligence) on GitHub.`
-    ],
-    ['Step 1: Set up the project and a budget',
-      `Before any data moves, enable the APIs and create a bucket. I also set a budget alert of 10 dollars with alerts at 50, 90 and 100 percent. A runaway query should never be how you find out what BigQuery costs.`,
-      code('shell', `
-gcloud auth login
-gcloud config set project statsbomb-football-iq
-
-gcloud services enable bigquery.googleapis.com storage.googleapis.com \\
-  dataform.googleapis.com geminidataanalytics.googleapis.com aiplatform.googleapis.com
-
-# Bucket names are global: add your initials or a number
-gsutil mb -l europe-west1 gs://statsbomb-football-iq-raw
-`),
-      `\`geminidataanalytics.googleapis.com\` is the Conversational Analytics API, the service that hosts the data agent later on. Everything else is standard BigQuery and Dataform.`
-    ],
-    ['Step 2: Ingest the data once',
-      `The tournament is over, so there is no incremental loading, no late-arriving data and no freshness problem. That simplifies the pipeline a lot, and it means freshness checks are replaced by completeness checks: are all 51 matches there? Ingest happens in a Colab notebook with \`statsbombpy\`. Euro 2024 is competition 55, season 282.`,
-      code('python', `
-from statsbombpy import sb
-import pandas as pd
-
-matches = sb.matches(competition_id=55, season_id=282)
-match_ids = matches["match_id"].tolist()          # 51 matches
-
-all_events = []
-for mid in match_ids:
-    ev = sb.events(match_id=mid)
-    ev["match_id"] = mid
-    all_events.append(ev)
-
-events_df = pd.concat(all_events, ignore_index=True)
-print("TOTAL events:", len(events_df))
-`, 'notebooks/01_ingest.ipynb (excerpt)'),
-      `Nested columns, such as locations or pass details, are converted to JSON strings so BigQuery accepts them. Then two things happen: the raw JSON is archived to Cloud Storage as the immutable source of truth, and the same data is loaded into a \`statsbomb_raw\` dataset in BigQuery. If anything downstream goes wrong, I rebuild from the archive instead of downloading again.`,
-      note('Data credit', 'StatsBomb (now part of Hudl) publishes this dataset free for research and education, and asks you to credit StatsBomb as the source on anything you publish. Do that on every chart and in your README.')
-    ],
-    ['Step 3: Model events into facts and marts with Dataform',
-      `Dataform is where the raw JSON becomes football. The first layer is a set of clean fact tables: one row per event, typed and flattened, then specialised tables for passes, shots and pressures. Here is the core of \`fact_event\`, where the location array is split into coordinates on StatsBomb's 120 by 80 pitch:`,
-      code('sql', `
-SELECT
-  id                                                       AS event_id,
-  CAST(match_id AS INT64)                                  AS match_id,
-  team                                                     AS team_name,
-  type                                                     AS type_name,
-  player                                                   AS player_name,
-  possession                                               AS possession_id,
-  SAFE_CAST(JSON_EXTRACT_SCALAR(location, "$[0]") AS FLOAT64) AS location_x,
-  SAFE_CAST(JSON_EXTRACT_SCALAR(location, "$[1]") AS FLOAT64) AS location_y,
-  SAFE_CAST(shot_statsbomb_xg AS FLOAT64)                  AS shot_xg
-FROM \${ref("events_raw")}
-`, 'definitions/core/fact_event.sqlx (excerpt)'),
-      `Then comes the decision that makes spatial questions answerable: a shared zone model. Instead of letting the agent invent its own pitch regions, every location maps to one of 18 zones (three thirds by six channels). It is a recognised framework, it is defined once in JavaScript, and every mart uses the same function, so "the left half-space in the attacking third" always means the same rectangle.`,
-      code('javascript', `
-// includes/zones.js: thirds Def/Mid/Att, channels LW, LHS, LC, RC, RHS, RW
-function zoneExpr(x, y) {
-  return \`CONCAT(
-    CASE WHEN \${x} < 40 THEN 'Def' WHEN \${x} < 80 THEN 'Mid' ELSE 'Att' END, '-',
-    CASE WHEN \${y} < 13.33 THEN 'LW' WHEN \${y} < 26.67 THEN 'LHS'
-         WHEN \${y} < 40.0  THEN 'LC' WHEN \${y} < 53.33 THEN 'RC'
-         WHEN \${y} < 66.67 THEN 'RHS' ELSE 'RW' END)\`;
-}
-`, 'includes/zones.js (simplified)'),
-      `On top of the facts sit the marts, and each one is shaped like a question. This is the one behind "where is a team vulnerable?". For every match and zone it compares the xG a team created from shots taken there with the xG its opponent created from the same zone:`,
-      code('sql', `
-SELECT
-  own.match_id, own.team_name, own.zone,
-  own.own_xg,
-  COALESCE(opp.opp_xg, 0)                AS opp_xg,
-  -- Positive: you win this zone. Negative: you are vulnerable here.
-  own.own_xg - COALESCE(opp.opp_xg, 0)   AS zone_xg_control
-FROM own
-LEFT JOIN opp USING (match_id, team_name, zone)
-`, 'definitions/marts/mart_team_zone_control.sqlx (excerpt)'),
-      `There are ten marts in total: match profiles, phase profiles, pass networks, pressing, player contributions, zone activity, zone control, transparent style labels and the two BigQuery ML outputs. The agent never sees the raw tables. If a question cannot be answered from a mart, it cannot be answered.`
-    ],
-    ['Step 4: Let assertions stop bad data',
-      `Assertions are SQL queries that return the rows that break a rule. If any row comes back, the Dataform run fails and nothing downstream is rebuilt. They are cheap to write and they are the first eval set of the whole project.`,
-      code('sql', `
--- Fails if we don't have all 51 Euro 2024 matches
-SELECT 1 AS problem
-FROM (SELECT COUNT(DISTINCT match_id) AS n FROM \${ref("fact_event")})
-WHERE n <> 51
-
--- Fails if any shot is missing xG
-SELECT * FROM \${ref("fact_shot")} WHERE xg IS NULL
-`, 'definitions/assertions (two of four)'),
-      `The other two check that every zone label is one of the 18 valid zones and that no pass network contains a player passing to himself. When all four are green, I trust the marts enough to put an agent on top of them.`
-    ],
-    ['Step 5: Teach the agent what it may and may not say',
-      `The agent is a BigQuery data agent created through the Conversational Analytics API, with the marts and three fact tables as its knowledge sources. Its behaviour comes from two things: system instructions and verified queries.
-
-The instructions are the agent's constitution. They list the marts it may query, how to break down a question, the answer format, and the honesty rules it must never break:`,
-      code('markdown', `
-## How to answer ANY question
-1. INTENT: rank | compare | describe | network | locate | timeline | shots
-2. ENTITIES: which team(s) / player(s) / match(es)
-3. FILTERS: phase window, pass direction, under pressure, open play / set piece
-4. METRIC: a named metric from the marts. NEVER invent a new formula.
-5. If METRIC cannot be filled from the marts, DO NOT answer.
-   Say what you CAN answer instead.
-
-## Hard honesty rules
-- DATA LIMIT: event + 360 data only. Never claim distance covered, sprints,
-  fatigue or continuous defensive-line height.
-- SMALL SAMPLE: under 180 minutes or 20 shots, never call a player "elite".
-- PROXIES: PPDA and defensive structure from events are proxies. Say so.
-- STYLE LABELS: report the label and the components behind it, never a 0-1 score.
-- NO CAUSAL OVERCLAIM: no "they lost because X" without evidence.
-`, 'agent/scout_instructions.md (excerpt)'),
-      `Verified queries are parameterised question patterns with the mart, filters, visual and caveat attached. One pattern serves all 24 teams: the team is a parameter, not a new query. When a question matches a pattern, the agent does not improvise SQL; it fills in the blanks of a query I have already checked.`,
-      code('json', `
-{
-  "pattern": "Which teams pressed highest?",
-  "intent": "rank",
-  "mart": "mart_team_pressure_profile",
-  "viz": "bar",
-  "caveat": "PPDA from events is a proxy",
-  "sample_sql": "SELECT team_name, AVG(ppda) ppda FROM statsbomb_marts.mart_team_pressure_profile GROUP BY 1 ORDER BY ppda ASC"
-}
-`, 'agent/verified_queries.json (one of six patterns)'),
-      note('Why verified queries matter', 'Text-to-SQL is impressive in demos and fragile in production. A verified query is a contract: this question, this metric, this caveat. The model\'s job shrinks to recognising the question and filling in the team, and that is a job it does very reliably.')
-    ],
-    ['Step 6: A thin app that draws the right picture',
-      `The Streamlit app is deliberately thin. It sends the question to the agent, collects the text, the generated SQL and the result rows, and then picks a visual based on the shape of the data rather than on what the model says. If the result has a \`zone\` column, it is a heatmap. Passer and receiver columns make a pass network. Shot coordinates with xG make a shot map. Anything else is a table.`,
-      code('python', `
-def ask_scout(question: str) -> dict:
-    url = (f"https://geminidataanalytics.googleapis.com/v1beta/"
-           f"projects/{PROJECT_ID}/locations/{LOCATION}:chat")
-    payload = {
-        "parent": f"projects/{PROJECT_ID}/locations/{LOCATION}",
-        "messages": [{"userMessage": {"text": question}}],
-        "dataAgentContext": {
-            "dataAgent": f"projects/{PROJECT_ID}/locations/{LOCATION}/dataAgents/{AGENT_ID}"
-        },
-    }
-    resp = requests.post(url, json=payload, timeout=60,
-                         headers={"Authorization": f"Bearer {creds.token}"})
-    resp.raise_for_status()
-    # Collect the answer text, the generated SQL and the result rows
-    ...
-
-def infer_visual(df):
-    cols = {c.lower() for c in df.columns}
-    if "zone" in cols:
-        return "zone_heatmap"
-    if {"passer_name", "receiver_name"} <= cols:
-        return "pass_network"
-    if {"start_x", "start_y", "xg"} <= cols:
-        return "shot_map"
-    return "table"
-`, 'app/app.py (simplified)'),
-      `The app authenticates with Application Default Credentials (\`gcloud auth application-default login\`), so there is no key file anywhere. It also shows the generated SQL under every answer and a cost panel with the tokens and bytes each question used. Showing the SQL is not decoration: it lets an analyst check the answer in ten seconds.`
-    ],
-    ['What the data actually says',
-      `Here are two results, rebuilt for this article directly from the StatsBomb event files with exactly the logic of the Scout marts, so you can see what sits behind an answer.
-
-The first is England's zone control: in each of the 18 zones, the xG England created from shots taken there minus the xG their opponents created from the same zone, summed over England's seven matches.`,
-      fig('images/articles/scout/england-zone-control.svg', 'Pitch divided into 18 zones. Almost all zones are near zero because shots happen in the attacking third. The attacking third left-centre zone is red at minus 1.42; the attacking third right-centre zone is gold at plus 2.56; the half-spaces are slightly positive.', 'England at Euro 2024. The attacking-third left-centre channel is the most exposed zone (−1.42 xG); the right-centre channel is the strongest (+2.56 xG). Data: StatsBomb / Hudl.', 900, 640),
-      `England's most exposed area was the **left-centre channel of the attacking third**: their opponents created 3.04 xG there, England only 1.61. Their strongest zone was the **right-centre channel**, with 8.54 xG created against 5.98 conceded.
-
-And here is the kind of check that separates analysis from a demo. The penalty spot sits at y = 40, exactly on the border between the two central channels, so every penalty lands in the right-centre zone. England took one penalty in normal time and five in the quarter-final shoot-out against Switzerland, who took four. Without penalties and the shoot-out, the right-centre advantage shrinks from +2.56 to +1.00. It is still England's best zone, and the left-centre weakness does not change at all. A good agent should mention this caveat; a better mart would offer non-penalty xG as a separate metric, which is the next change on my list.`,
-      `The second result is the pressing ranking. PPDA here means the opponent's passes in their own build-up area (the first 72 of the pitch's 120 units, measured from their own goal) divided by the pressures a team applied in the attacking 60 percent of the pitch. Lower means more intense pressing.`,
-      fig('images/articles/scout/ppda-ranking.svg', 'Horizontal bar chart of average per-match PPDA for all 24 teams. Croatia 2.85, Austria 2.89 and Spain 2.90 pressed most intensely. Georgia 7.67 and Albania 6.48 pressed least. Slovakia is at 5.42.', 'Average PPDA per match at Euro 2024. Croatia, Austria and Spain pressed most intensely; Slovakia sits at 5.42. Data: StatsBomb / Hudl.', 800, 840),
-      `Croatia (2.85), Austria (2.89) and Spain (2.90) pressed hardest; Georgia (7.67) and Albania (6.48) the least. Note what the agent must say every time it shows this chart: classic PPDA counts tackles, interceptions and fouls as defensive actions, while this version counts StatsBomb's pressure events. It is a well-defined proxy for pressing intensity, not the textbook metric, and the label says so.`
-    ],
-    ['Two small models that found real football',
-      `I also trained two models directly in BigQuery ML, not to predict anything, but to see whether simple features capture real tactical patterns.
-
-The first is a **k-means clustering** of teams by five transparent style components: directness, field tilt, progressive share, pass completion under pressure and forward pass share. With four clusters and no football knowledge at all, it grouped Spain, Germany and Portugal together as possession heavyweights, and Slovakia, Georgia and Scotland together as reactive teams. That is what most analysts would have said.`,
-      code('sql', `
-CREATE OR REPLACE MODEL \`statsbomb_marts.mart_team_style_cluster_model\`
-OPTIONS (model_type = 'KMEANS', num_clusters = 4, standardize_features = TRUE) AS
-SELECT avg_directness, avg_field_tilt, avg_progressive_share,
-       avg_pass_completion_under_pressure, avg_forward_share
-FROM \`statsbomb_marts.mart_team_style_cluster_features\`;
-`, 'definitions/marts/mart_team_style_cluster.sqlx (excerpt)'),
-      `The second is a **logistic regression** that scores every completed pass by whether its possession went on to produce a non-penalty shot, using only geometry: start and end location, length, direction and whether it was played under pressure. Its ROC AUC is about 0.64, which is honest and modest. And yet the players with the most "dangerous" passes were exactly the tournament's creative attackers: Gakpo, Nico Williams, Lamine Yamal, Mbappé and Pedri. A model trained on pure geometry independently found the players everyone was talking about.`,
-      `Both models feed marts, so the agent can use them like any other metric, with the same rules: the clusters are reported with their components, and the pass-danger score is described as a project-built model, not as StatsBomb's own possession value model.`
-    ],
-    ['How Scout went through the lifecycle',
-      `Scout was built with the lifecycle from the [first article in this series](/blog/how-i-build-ai-agents-i-can-trust/). This is how each phase looked in practice:`,
-      table(['Phase', 'What it meant for Scout'],
-        ['Define', 'The boundary "event data, not tracking data" written down before anything else.'],
-        ['Design', 'Question-shaped marts, one shared zone model, verified query patterns. The model never sees raw tables.'],
-        ['Evaluate', 'Four Dataform assertions, a table of verified facts and a list of questions that must be refused.'],
-        ['Build', 'Notebook, then facts, then marts, then agent, then app. Each layer green before the next one started.'],
-        ['Ship', 'A published data agent, a public repository and a one-page run guide with every command in order.'],
-        ['Monitor', 'SQL shown under every answer, cost per question in the app, about three dollars a month.']
-      )
-    ],
-    ['Run it yourself',
-      steps(
-        'Create a Google Cloud project with billing and a budget alert, then enable the APIs from step 1.',
-        'Run `notebooks/01_ingest.ipynb` in Colab to download the data, archive it and load BigQuery.',
-        'Connect the repository to Dataform, run the workflow and check that all four assertions are green.',
-        'Create the data agent in BigQuery, paste the system instructions from `agent/scout_instructions.md` and add the marts as knowledge sources.',
-        'Run the app locally with `streamlit run app/app.py` after `gcloud auth application-default login`.',
-        'Ask one question that must be refused before you ask anything else. If it answers, stop and fix the instructions.'
-      ),
-      `The repository's \`RUN_GUIDE.md\` lists every command in order, and \`START_HERE.md\` explains which file to open first.`
-    ],
-    ['What I would do next',
-      list(
-        'Add non-penalty xG to the zone marts and make the agent mention penalties when they change the answer.',
-        'Use the 360 freeze frames, which are already in BigQuery, for questions about pressure on the passer and space around the receiver.',
-        'Turn the verified facts and refusal questions into an automated eval run after every change to the instructions.',
-        'Move from a local app to a small Cloud Run service with authentication, so others can try it safely.'
-      ),
-      `The lesson I keep from this project is simple. The hard part of a trustworthy analytics agent is not the model. It is the data model, the definitions and the rules around it. Get those right, and the model becomes the easiest part of the system.
-
-Next in the series: [Aria, an AI agent that manages Google Tag Manager without access to production](/blog/aria-gtm-agent-without-production-access/).`
-    ]
-  ]
-};
-
-/* ------------------------------------------------------------------ */
-/* 3. Aria                                                             */
-/* ------------------------------------------------------------------ */
+/* 2. Aria */
 const aria = {
   slug: 'aria-gtm-agent-without-production-access',
   category: 'Measurement architecture',
@@ -652,5 +387,5 @@ The lesson went straight into my lifecycle: tests that never run do not count, a
   ]
 };
 
-export const seriesPosts = [lifecycle, scout, aria];
+export const seriesPosts = [lifecycle, aria];
 export { code, fig, list, steps, table, note, SERIES };
