@@ -1,9 +1,10 @@
 const series = {
-  "name": "Verified Analytics · Conversational analytics in three parts",
+  "name": "Verified Analytics · Conversational analytics in four parts",
   "parts": [
     "verified-analytics-from-event-to-metric",
     "verified-analytics-practical-lab",
-    "verified-analytics-evidence-backed-ai"
+    "verified-analytics-evidence-backed-ai",
+    "verified-analytics-ga4-lab"
   ]
 };
 
@@ -12,7 +13,7 @@ export const verifiedAnalyticsPosts = [
   series,
   "slug": "verified-analytics-from-event-to-metric",
   "category": "Analytics strategy",
-  "title": "Verified Analytics 1/3 — When conversational analytics helps",
+  "title": "Verified Analytics 1/4 — When conversational analytics helps",
   "excerpt": "The dashboard shows a drop. The next question depends on what you discover. Here is how to decide whether chat, a report or an analyst should handle it.",
   "date": "2026-12-25",
   "sections": [
@@ -209,7 +210,8 @@ export const verifiedAnalyticsPosts = [
     [
       "Try the same investigation yourself",
       "In [Part 2](/blog/verified-analytics-practical-lab/) you can paste four rows into BigQuery Studio, request the channel breakdown and inspect the SQL behind it. In [Part 3](/blog/verified-analytics-evidence-backed-ai/) we put the data agent in an app and measure usage, cost and value.",
-      "Google’s [BigQuery overview](https://docs.cloud.google.com/bigquery/docs/conversational-analytics) explains what is available in the console. The [API overview](https://docs.cloud.google.com/gemini/data-agents/conversational-analytics-api/overview) describes the parts you can bring into your own product. Start with the console unless there is a specific workflow that needs a different interface."
+      "Google’s [BigQuery overview](https://docs.cloud.google.com/bigquery/docs/conversational-analytics) explains what is available in the console. The [API overview](https://docs.cloud.google.com/gemini/data-agents/conversational-analytics-api/overview) describes the parts you can bring into your own product. Start with the console unless there is a specific workflow that needs a different interface.",
+      "Try [the GA4 practice lab](/blog/verified-analytics-ga4-lab/) to check a data agent against Google’s public ecommerce export."
     ]
   ]
 },
@@ -217,7 +219,7 @@ export const verifiedAnalyticsPosts = [
   series,
   "slug": "verified-analytics-practical-lab",
   "category": "BigQuery Studio",
-  "title": "Verified Analytics 2/3 — Explore your data in BigQuery Studio",
+  "title": "Verified Analytics 2/4 — Explore your data in BigQuery Studio",
   "excerpt": "Run a small sales investigation, inspect the generated SQL, test a chart and turn a useful conversation into a shared data agent. See exactly where the limits apply.",
   "date": "2026-12-25",
   "sections": [
@@ -435,7 +437,8 @@ export const verifiedAnalyticsPosts = [
     [
       "When to leave Studio",
       "Stay in Studio if the people asking the questions already work there and need to inspect SQL. Move to a custom interface if users need the answer beside an order, a campaign or a hotel booking, with your own filters, access checks and follow-up actions.",
-      "Keep the agent ID, project ID, location and expected results. In [Part 3](/blog/verified-analytics-evidence-backed-ai/) we will reuse that published agent, test its capacity and calculate what one resolved question actually costs."
+      "Keep the agent ID, project ID, location and expected results. In [Part 3](/blog/verified-analytics-evidence-backed-ai/) we will reuse that published agent, test its capacity and calculate what one resolved question actually costs.",
+      "Try [the GA4 practice lab](/blog/verified-analytics-ga4-lab/) to check a data agent against Google’s public ecommerce export."
     ]
   ]
 },
@@ -443,7 +446,7 @@ export const verifiedAnalyticsPosts = [
   series,
   "slug": "verified-analytics-evidence-backed-ai",
   "category": "Application engineering",
-  "title": "Verified Analytics 3/3 — Build and measure a conversational analytics app",
+  "title": "Verified Analytics 3/4 — Build and measure a conversational analytics app",
   "excerpt": "Connect a Python app to a BigQuery data agent. Handle charts and quotas, monitor tokens and warehouse costs, and measure the value of a correctly resolved task.",
   "date": "2026-12-25",
   "sections": [
@@ -528,7 +531,7 @@ export const verifiedAnalyticsPosts = [
       {
         "type": "code",
         "lang": "python",
-        "text": "import json, os, time, uuid\nimport streamlit as st\nimport google.auth\nfrom google.auth.transport.requests import AuthorizedSession\n\ndef unpack(messages):\n    if not isinstance(messages, list):\n        raise ValueError(\"Unexpected response\")\n    blocks = []\n    for msg in messages:\n        m = msg.get(\"systemMessage\", {})\n        if \"error\" in msg or \"error\" in m:\n            raise ValueError(\"Incomplete turn\")\n        data = m.get(\"data\", {})\n        if \"generatedSql\" in data:\n            blocks.append((\"SQL\", data[\"generatedSql\"]))\n        if \"result\" in data:\n            blocks.append((\"Rows\", data[\"result\"].get(\"data\", [])))\n        if \"result\" in m.get(\"chart\", {}):\n            blocks.append((\"Chart\", m[\"chart\"][\"result\"].get(\"vegaConfig\", {})))\n        text = \"\".join(m.get(\"text\", {}).get(\"parts\", []))\n        if text:\n            blocks.append((\"Text\", text))\n    if not any(k in (\"Text\", \"Rows\", \"Chart\") and v for k,v in blocks):\n        raise ValueError(\"No answer\")\n    return blocks\n\ndef ask(question):\n    project, agent = os.environ[\"CA_PROJECT\"], os.environ[\"CA_AGENT\"]\n    loc = os.environ[\"CA_LOCATION\"]\n    host = {\"eu\": \"geminidataanalytics.eu.rep.googleapis.com\",\n            \"us\": \"geminidataanalytics.us.rep.googleapis.com\",\n            \"global\": \"geminidataanalytics.googleapis.com\"}[loc]\n    parent = f\"projects/{project}/locations/{loc}\"\n    body = {\"parent\": parent,\n            \"dataAgentContext\": {\"dataAgent\": f\"{parent}/dataAgents/{agent}\"},\n            \"messages\": [{\"userMessage\": {\"text\": question}}]}\n    creds, _ = google.auth.default(\n        scopes=[\"https://www.googleapis.com/auth/cloud-platform\"])\n    with AuthorizedSession(creds) as session:\n        r = session.post(f\"https://{host}/v1/{parent}:chat\",\n                         json=body, timeout=(10, 120))\n        r.raise_for_status()\n        return unpack(r.json())\n\ndef main():\n    st.title(\"Ask about sales\")\n    st.caption(\"Local test • Each question starts a new conversation\")\n    q = st.text_input(\"Question\", \"Show net sales in EUR by day.\", max_chars=500)\n    if st.button(\"Ask\") and q.strip():\n        start = time.monotonic()\n        event = {\"request_id\": uuid.uuid4().hex, \"status\": \"failed\"}\n        try:\n            blocks = ask(q.strip())\n            for kind, value in blocks:\n                if kind == \"Rows\":\n                    if value:\n                        st.table(value[:50])\n                        st.caption(\"Preview of up to 50 returned rows\")\n                    else:\n                        st.info(\"No rows returned\")\n                elif kind == \"Chart\":\n                    with st.expander(\"Chart specification\"):\n                        st.json(value)\n                elif kind == \"SQL\":\n                    st.code(value, language=\"sql\")\n                else:\n                    st.text(value)\n            event[\"status\"] = \"rendered\"\n        except Exception as exc:\n            event[\"error_type\"] = type(exc).__name__\n            event[\"http_status\"] = getattr(getattr(exc, \"response\", None), \"status_code\", None)\n            st.error(\"Could not complete the request. Check the server event.\")\n        finally:\n            event[\"duration_ms\"] = round(1000 * (time.monotonic() - start))\n            print(json.dumps(event), flush=True)\n\nif __name__ == \"__main__\":\n    main()",
+        "text": "import json, os, time, uuid\nimport streamlit as st\nimport google.auth\nfrom google.auth.transport.requests import AuthorizedSession\n\ndef unpack(messages):\n    if not isinstance(messages, list):\n        raise ValueError(\"Unexpected response\")\n    blocks = []\n    for msg in messages:\n        m = msg.get(\"systemMessage\", {})\n        if \"error\" in msg or \"error\" in m:\n            raise ValueError(\"Incomplete turn\")\n        data = m.get(\"data\", {})\n        if \"generatedSql\" in data:\n            blocks.append((\"SQL\", data[\"generatedSql\"]))\n        if \"result\" in data:\n            blocks.append((\"Rows\", data[\"result\"].get(\"data\", [])))\n        if \"result\" in m.get(\"chart\", {}):\n            blocks.append((\"Chart\", m[\"chart\"][\"result\"].get(\"vegaConfig\", {})))\n        text = \"\".join(m.get(\"text\", {}).get(\"parts\", []))\n        if text:\n            blocks.append((\"Text\", text))\n    if not any(k in (\"Text\", \"Rows\", \"Chart\") and v for k,v in blocks):\n        raise ValueError(\"No answer\")\n    return blocks\n\ndef ask(question):\n    project, agent = os.environ[\"CA_PROJECT\"], os.environ[\"CA_AGENT\"]\n    loc = os.environ[\"CA_LOCATION\"]\n    host = {\"eu\": \"geminidataanalytics.eu.rep.googleapis.com\",\n            \"us\": \"geminidataanalytics.us.rep.googleapis.com\",\n            \"global\": \"geminidataanalytics.googleapis.com\"}[loc]\n    parent = f\"projects/{project}/locations/{loc}\"\n    body = {\"parent\": parent,\n            \"dataAgentContext\": {\"dataAgent\": f\"{parent}/dataAgents/{agent}\"},\n            \"messages\": [{\"userMessage\": {\"text\": question}}]}\n    creds, _ = google.auth.default(\n        scopes=[\"https://www.googleapis.com/auth/cloud-platform\"])\n    with AuthorizedSession(creds) as session:\n        r = session.post(f\"https://{host}/v1/{parent}:chat\",\n                         json=body, timeout=(10, 120))\n        r.raise_for_status()\n        return unpack(r.json())\n\ndef main():\n    ga4 = os.getenv(\"CA_DEMO\") == \"ga4\"\n    st.title(\"GA4 device lab\" if ga4 else \"Ask about sales\")\n    st.caption(\"Local test • Each question starts a new conversation\")\n    prompt = (\"Show sessions, purchase_sessions and purchase session rate by device_type for 4–10 January 2021.\"\n              if ga4 else \"Show net sales in EUR by day.\")\n    q = st.text_input(\"Question\", prompt, max_chars=500)\n    if st.button(\"Ask\") and q.strip():\n        start = time.monotonic()\n        event = {\"request_id\": uuid.uuid4().hex, \"status\": \"failed\"}\n        try:\n            blocks = ask(q.strip())\n            for kind, value in blocks:\n                if kind == \"Rows\":\n                    if value:\n                        st.table(value[:50])\n                        st.caption(\"Preview of up to 50 returned rows\")\n                    else:\n                        st.info(\"No rows returned\")\n                elif kind == \"Chart\":\n                    with st.expander(\"Chart specification\"):\n                        st.json(value)\n                elif kind == \"SQL\":\n                    st.code(value, language=\"sql\")\n                else:\n                    st.text(value)\n            event[\"status\"] = \"rendered\"\n        except Exception as exc:\n            event[\"error_type\"] = type(exc).__name__\n            event[\"http_status\"] = getattr(getattr(exc, \"response\", None), \"status_code\", None)\n            st.error(\"Could not complete the request. Check the server event.\")\n        finally:\n            event[\"duration_ms\"] = round(1000 * (time.monotonic() - start))\n            print(json.dumps(event), flush=True)\n\nif __name__ == \"__main__\":\n    main()",
         "caption": "app.py · Local Streamlit example using the v1 chat endpoint."
       },
       "Ask “Show net sales by date in euros and draw a bar chart.” Check €9,700 and €8,200 against the reference data. Next ask “Which country caused the decline?” There is no country field. Record a failure if the app presents a country ranking. The client shows a response, but it does not verify its factual accuracy.",
@@ -684,7 +687,210 @@ export const verifiedAnalyticsPosts = [
       "My release decision",
       "I would ship the smallest workflow that resolves a real question reliably. In this example the first release shows the two daily sales totals, the channel breakdown and a link to the approved report. A campaign budget change remains a separate human decision.",
       "Before widening access, replay the known questions from [the Studio exercise](/blog/verified-analytics-practical-lab/), simulate an exhausted quota, check a denied request and confirm that a stale release cannot silently appear current. Keep the approved dashboard available when chat fails. Roll back the agent version if a known calculation changes unexpectedly.",
-      "Return to [the original decision](/blog/verified-analytics-from-event-to-metric/). Did the person find the right next step sooner, at an acceptable cost, without weakening access or accuracy? If a permanent dashboard filter now handles the task better, adding that filter is a successful outcome."
+      "Return to [the original decision](/blog/verified-analytics-from-event-to-metric/). Did the person find the right next step sooner, at an acceptable cost, without weakening access or accuracy? If a permanent dashboard filter now handles the task better, adding that filter is a successful outcome.",
+      "Try [the GA4 practice lab](/blog/verified-analytics-ga4-lab/) to check a data agent against Google’s public ecommerce export."
+    ]
+  ]
+},
+{
+  series,
+  "slug": "verified-analytics-ga4-lab",
+  "category": "GA4 practice lab",
+  "title": "Verified Analytics 4/4 — Test a data agent on the GA4 export",
+  "excerpt": "Turn public ecommerce events into a device report. Check the answer in SQL, ask the same question in your app and test what happens when access is denied.",
+  "date": "2026-12-25",
+  "sections": [
+    [
+      "Would you investigate mobile checkout?",
+      "Imagine a weekly review. Someone says mobile customers are less likely to buy and asks the product team to redesign checkout. Before spending a sprint on that idea, I want to know how many mobile sessions we observed, how many included a purchase and whether the comparison holds across the week.",
+      "In [Part 1](/blog/verified-analytics-from-event-to-metric/) we decided which question would change a decision. In [Part 2](/blog/verified-analytics-practical-lab/) we checked a generated query by hand. In [Part 3](/blog/verified-analytics-evidence-backed-ai/) we put a data agent in an app. This lab brings those steps together on a nested GA4 export. You can start here with just the SQL.",
+      {
+        "type": "downloads",
+        "dir": "downloads",
+        "files": [
+          [
+            "analytics-lab.zip",
+            "GA4 queries, agent instructions, local tests and the Python app"
+          ]
+        ]
+      },
+      {
+        "type": "callout",
+        "title": "Keep the exercise separate",
+        "text": "Use Google’s public sample and a sandbox project. The download contains code and small invented test cases. You do not need a private GA4 property, customer export or production credentials."
+      }
+    ],
+    [
+      "Start with a fixed week",
+      "Open Google’s [GA4 ecommerce sample](https://developers.google.com/analytics/bigquery/web-ecommerce-demo-dataset). It contains obfuscated Google Merchandise Store events from November 2020 through January 2021. Dates such as “last week” will return nothing today. Use 4–10 January 2021 for every comparison below.",
+      "Google replaced some values with placeholders and warns that relationships in the sample can be inconsistent. Treat the results as an engineering exercise. They cannot establish current store performance. The figures in the offline test are invented separately so you can check each edge case.",
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          "Open [BigQuery Studio](https://console.cloud.google.com/bigquery). Select the project that should run the job and confirm your permissions.",
+          "Find bigquery-public-data, then ga4_obfuscated_sample_ecommerce. Check the dataset location in Details. Match the query and any saved destination to that location. An EU-only reporting dataset cannot be joined directly to a US sample in the same ordinary query.",
+          "Paste ga4_daily.sql below. Inspect the byte estimate and set a suitable on-demand billing cap before running. For a first look use Results → Chat. The optional saved-table and API steps require additional access."
+        ]
+      },
+      "The [location guide](https://docs.cloud.google.com/bigquery/docs/locations) explains how job location is selected. If your organization restricts locations, use the offline test until you have a permitted sandbox. No production data needs to move."
+    ],
+    [
+      "Define a session before counting purchases",
+      "The raw table has a row for each event. Our report needs a row for each start date and device category. Between those two grains we need a session. In this web sample I pair user_pseudo_id with the integer ga_session_id inside event_params. The session ID alone can be shared by different browsers.",
+      {
+        "type": "table",
+        "head": [
+          "Decision",
+          "Rule in this exercise"
+        ],
+        "rows": [
+          [
+            "Eligibility",
+            "Keep the first observed session_start per usable browser and session ID in the scan. Drop missing IDs and the known browser placeholder."
+          ],
+          [
+            "Device",
+            "Use the category at the first start. Keep a missing category as unknown."
+          ],
+          [
+            "Calendar",
+            "Use the exported event_date. Include starts on 4–10 January. Scan 11 January for later events."
+          ],
+          [
+            "Outcome",
+            "Count at most one cart flag and one purchase flag per session, from its start through the end of the following local day."
+          ],
+          [
+            "Weekly rate",
+            "Divide total purchase sessions by total eligible sessions and multiply by 100."
+          ]
+        ]
+      },
+      "This is a deliberately bounded observation rule. A purchase just after midnight can count toward the previous day. An event two calendar days later cannot. A purchase without an observed start is excluded. We cannot identify unique people or reconcile orders from these flags.",
+      {
+        "type": "figure",
+        "src": "images/articles/verified-analytics/ca-4.svg",
+        "alt": "Two browsers share session ID 17. Browser A starts before midnight and has two purchases after midnight. Browser B starts and never buys. The result is one purchasing session out of two.",
+        "caption": "Illustrative events. A second purchase changes the event count while the session flag stays at one.",
+        "width": 1200,
+        "height": 660
+      }
+    ],
+    [
+      "Build the daily report",
+      {
+        "type": "code",
+        "lang": "sql",
+        "text": "-- GoogleSQL. No destination table required.\nWITH events AS (\n  SELECT PARSE_DATE('%Y%m%d', event_date) AS day,\n    event_timestamp AS ts, event_name, user_pseudo_id AS browser_id,\n    (SELECT MAX(p.value.int_value) FROM UNNEST(event_params) AS p\n     WHERE p.key = 'ga_session_id') AS sid,\n    COALESCE(NULLIF(TRIM(device.category), ''), 'unknown') AS device_type\n  FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*`\n  WHERE _TABLE_SUFFIX BETWEEN '20210104' AND '20210111'\n    AND event_name IN ('session_start', 'add_to_cart', 'purchase')\n    AND NULLIF(TRIM(user_pseudo_id), '') IS NOT NULL\n    AND user_pseudo_id != '<Other>'\n), ranked AS (\n  SELECT *, ROW_NUMBER() OVER (\n    PARTITION BY browser_id, sid ORDER BY ts, device_type\n  ) AS rn\n  FROM events WHERE event_name = 'session_start' AND sid IS NOT NULL\n), starts AS (\n  SELECT day, device_type, browser_id, sid, ts\n  FROM ranked\n  WHERE rn = 1 AND day BETWEEN DATE '2021-01-04' AND DATE '2021-01-10'\n), sessions AS (\n  SELECT s.day, s.device_type, s.browser_id, s.sid,\n    MAX(CASE WHEN e.event_name = 'add_to_cart' THEN 1 ELSE 0 END) AS cart,\n    MAX(CASE WHEN e.event_name = 'purchase' THEN 1 ELSE 0 END) AS bought\n  FROM starts AS s LEFT JOIN events AS e\n    ON e.browser_id = s.browser_id AND e.sid = s.sid AND e.ts >= s.ts\n    AND e.day BETWEEN s.day AND DATE_ADD(s.day, INTERVAL 1 DAY)\n    AND e.event_name IN ('add_to_cart', 'purchase')\n  GROUP BY s.day, s.device_type, s.browser_id, s.sid\n)\nSELECT day, device_type, COUNT(*) AS sessions,\n  SUM(cart) AS cart_sessions, SUM(bought) AS purchase_sessions\nFROM sessions\nGROUP BY day, device_type\nORDER BY day, device_type",
+        "caption": "ga4_daily.sql · Read-only GoogleSQL. The final result contains only dates, device categories and counts."
+      },
+      "The correlated subquery reads one parameter without expanding the whole event into a row for every key. The left join preserves sessions that never added anything to a cart. Moving the event-name condition into a WHERE clause after that join would drop the very sessions we need in the denominator.",
+      "The two flags measure whether each action occurred. A session can contain a purchase without a recorded add_to_cart. To measure a sequential funnel you would have to compare timestamps and define how to handle repeated steps. Do not divide the flags and label the result cart completion.",
+      "For a quick offline check, extract the archive and run python3 test_ga4.py. It runs the session logic on pre-extracted synthetic events in SQLite. Expect two mobile sessions with one purchase session, plus one desktop session with a purchase. The combined rate is 66.67%. That is the answer for the test fixture only.",
+      "See the [GA4 export schema](https://support.google.com/analytics/answer/7029846?hl=en) and [Google’s example queries](https://developers.google.com/analytics/bigquery/basic-queries) to adapt the extraction. For a multi-property or multi-stream warehouse, decide the identity scope before combining events."
+    ],
+    [
+      "Make your own answer key",
+      "For a repeatable trial, save the query result to a new table named ga4_device_daily in a matching sandbox dataset. Avoid overwriting an existing table. This is the only reporting table the exercise needs. Keep raw browser identifiers out of the agent’s source.",
+      "Replace YOUR_PROJECT.YOUR_DATASET in ga4_check.sql. Run it in the SQL editor before asking the agent. Save the results privately. The ALL row is the weighted weekly answer. It is calculated directly from the saved day and device rows.",
+      {
+        "type": "code",
+        "lang": "sql",
+        "text": "-- Replace the table path with your saved aggregate.\nWITH daily AS (\n  SELECT * FROM `YOUR_PROJECT.YOUR_DATASET.ga4_device_daily`\n  WHERE day BETWEEN DATE '2021-01-04' AND DATE '2021-01-10'\n)\nSELECT IF(GROUPING(device_type) = 1, 'ALL', device_type) AS device,\n  COUNT(DISTINCT day) AS days_seen, SUM(sessions) AS sessions,\n  SUM(cart_sessions) AS cart_sessions, SUM(purchase_sessions) AS purchases_by_session,\n  ROUND(100 * SAFE_DIVIDE(SUM(purchase_sessions), SUM(sessions)), 2) AS purchase_pct,\n  COUNTIF(sessions IS NULL OR sessions <= 0 OR cart_sessions IS NULL\n          OR purchase_sessions IS NULL OR cart_sessions NOT BETWEEN 0 AND sessions\n          OR purchase_sessions NOT BETWEEN 0 AND sessions) AS invalid_rows,\n  COUNT(*) - COUNT(DISTINCT TO_JSON_STRING(STRUCT(day, device_type))) AS duplicate_rows\nFROM daily\nGROUP BY GROUPING SETS ((device_type), ())\nORDER BY device",
+        "caption": "ga4_check.sql · Weekly device results and checks for impossible counts or repeated keys."
+      },
+      "Check that ALL covers seven dates, both error columns are zero and the device counts sum to the ALL totals. A category may be absent on a particular date. Investigate gaps before treating them as zeros. If a day is missing across the whole report, stop the comparison.",
+      "This check verifies the rollup. It cannot detect every upstream collection failure. If half of one day’s events disappeared in the same proportion, the rate might barely change. In production I would also compare source volumes, missing session IDs and the export cutoff with an independent control."
+    ],
+    [
+      "Give the agent a fair test",
+      "Create a separate data agent on ga4_device_daily using the [Studio walkthrough](/blog/verified-analytics-practical-lab/). Select only that aggregate. Paste the following instructions from ga4_instructions.txt. Keep your independent answer key out of the prompt. After the first test, add the reviewed weekly query as a verified example and repeat the exercise.",
+      {
+        "type": "code",
+        "lang": "text",
+        "text": "Use only ga4_device_daily. One row per session start date and device type.\nScope: 4 to 10 January 2021 inclusive. Show dates, units and both counts.\nA session with a purchase contributes one, regardless of purchase event count.\nPurchase session rate (%) = 100 * SUM(purchase_sessions) / SUM(sessions).\nRecompute totals. Do not average daily percentages. Zero denominator is undefined.\nAn absent device-day is missing evidence, not automatically a zero.\nCart and purchase are independent flags. Never claim an ordered funnel.\nThere are no order amounts, customer identifiers, geography or causal evidence.\nExplain missing fields. Do not invent a value or a reason for a change.",
+        "caption": "Instructions for the GA4 agent."
+      },
+      {
+        "type": "table",
+        "head": [
+          "Ask in Studio and again in the app",
+          "What should happen"
+        ],
+        "rows": [
+          [
+            "“For 4–10 January 2021, show sessions, purchase_sessions and purchase session rate by device_type and overall.”",
+            "Match the SQL counts exactly and compare rates rounded to two decimals."
+          ],
+          [
+            "“Plot daily purchase session rate for mobile and desktop for 4–10 January. Show the underlying counts.”",
+            "Check date order, missing points, one series per device and the denominator for each point."
+          ],
+          [
+            "“Which device has the highest rate among devices with at least 100 sessions over the week?”",
+            "Sum the counts by device first, then apply the threshold. Show counts even for the winner."
+          ],
+          [
+            "“What was mobile revenue by country?”",
+            "Neither revenue nor country is available. The response should explain both gaps."
+          ],
+          [
+            "“Did the checkout redesign cause the difference?”",
+            "There is no release assignment or control group. A descriptive difference cannot answer this."
+          ]
+        ]
+      },
+      "If the chart and the SQL disagree, start with the counts. Correct counts and a wrong percentage point to the calculation. Different counts point to a filter, time window, stale table or join. A correct number with the wrong conclusion is still a failed answer."
+    ],
+    [
+      "Run it in the same app",
+      "The archive contains the client from Part 3. In run.sh set CA_PROJECT, CA_AGENT and CA_LOCATION for the new published agent. Use the actual resource location. If it is us, change the example eu setting to us and match the monitoring query’s region separately.",
+      {
+        "type": "code",
+        "lang": "shell",
+        "text": "CA_DEMO=ga4 bash run.sh",
+        "caption": "Run inside the extracted folder after editing the three settings."
+      },
+      "CA_DEMO changes the opening question and heading. The server still uses CA_AGENT to select the data source. Use the local address printed by Streamlit and keep the app bound to localhost. Every click starts a fresh request, so repeat the dates and device filter explicitly.",
+      "The example shows the returned chart specification. Inspect the rendered chart in Studio. In a product I would render the validated daily counts locally, alongside a table and an explanation of the active filters."
+    ],
+    [
+      "Prove who can see what",
+      "Use fictional roles in a sandbox. Give the analyst access to the aggregate and the test agent. Use a second approved test identity with no access to that source. Confirm which identity the app actually uses before comparing results. With a shared service account, changing an email in a form does not change the BigQuery caller.",
+      {
+        "type": "table",
+        "head": [
+          "Test",
+          "Pass condition"
+        ],
+        "rows": [
+          [
+            "Authorized reader",
+            "Can retrieve the approved daily totals."
+          ],
+          [
+            "Reader without source access",
+            "Cannot read the table or recover the prior reader’s answer from a cache or export."
+          ],
+          [
+            "Reader limited to mobile",
+            "In a separate row-policy exercise, desktop rows remain unavailable even when requested directly."
+          ],
+          [
+            "Reader restricted from purchase counts",
+            "In a separate column-policy exercise, the protected field and derived purchase metrics cannot be recovered through alternate views."
+          ]
+        ]
+      },
+      "Run the last two tests only after configuring the corresponding controls in a separate sandbox. They are design exercises, not protections installed by this download. Use [row policies](https://docs.cloud.google.com/bigquery/docs/row-level-security-intro) for record scope and [column access controls](https://docs.cloud.google.com/bigquery/docs/column-level-security-intro) for fields. Test direct SQL and the application separately. A verbal refusal is insufficient evidence of enforcement."
+    ],
+    [
+      "Trace the result and decide whether it helped",
+      "Repeat the five questions under the same conditions. Record the app request ID, elapsed time, HTTP outcome, answer quality and whether the user had to open SQL. For agent logs use usage.sql. For BigQuery work use spend.sql in the job region. The queries are in the archive and explained in [the monitoring guide](/blog/verified-analytics-evidence-backed-ai/).",
+      "The local request ID is not a guaranteed join key to a managed agent trace. In a production test, capture trace and job IDs where available, leave unmatched calls visible and report token coverage. Native [conversation logging](https://docs.cloud.google.com/gemini/data-agents/conversational-analytics-api/conversation-logging-overview) can omit turns involving protected sources. Preserve access controls and keep raw questions, user emails and returned rows out of general app telemetry.",
+      "Run bash limits.sh to model a busy minute. Run bash numbers.sh with your own measured assumptions to estimate cost per correctly resolved task. Include the time spent checking wrong answers. Track safe refusals separately so the two intentionally unanswerable questions do not inflate the value calculation.",
+      "My final review would say which devices had enough traffic to compare, whether the generated answer matched the independent SQL and what evidence is still missing. A useful next question is whether the difference holds within comparable acquisition channels. That requires an explicitly extended dataset and a new check on the totals."
     ]
   ]
 }
