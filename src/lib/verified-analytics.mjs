@@ -439,7 +439,7 @@ export const verifiedAnalyticsPosts = [
     ],
     [
       "The handoff to the assistant",
-      "The last four lines are the input to [Part 3, running the assistant in production](/blog/verified-analytics-evidence-backed-ai/). Save the release ID, the metric version, the last finalized cohort date, the source cutoff and the check results together. A model should never have to guess which Friday it received.",
+      "The last four lines are the input to [Part 3](/blog/verified-analytics-evidence-backed-ai/). Save the release ID, the metric version, the last finalized cohort date, the source cutoff and the check results together. A model should never have to guess which Friday it received.",
       {
         "type": "list",
         "items": [
