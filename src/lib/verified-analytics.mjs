@@ -67,18 +67,19 @@ function trackRegistrationSuccess() {
         ['Unexpected properties','No personal data or uncontrolled URL parameters are forwarded.']),
       'Record the application release, GTM container version and synthetic journey result. Use Tag Assistant, browser network inspection and the server preview where applicable. A preview proves a particular test journey, not complete production coverage. Test real production patterns with permitted synthetic traffic and monitor aggregated counts after release.'
     ],
-    ['Check access before you query an export',
-      'If you changed Google accounts, open Cloud Shell under the new login. Keep the old login available. An empty home directory tells you about this shell, not whether the warehouse still exists. Locate the project ID and dataset in BigQuery Explorer. The project that runs your query may differ from the one holding the data.',
-      'Use an existing daily table you are authorized to read. This optional check reads dataset metadata and asks BigQuery to validate a query. It does not execute the query, set a default project or change permissions. Run it in an ordinary user session without service account impersonation.',
-      code('bash', "(\n  set -euo pipefail\n  active=$(gcloud auth list --filter='status:ACTIVE' --format='value(account)')\n  printf 'Active identity: %s\\n' \"$active\"\n  read -rp 'Expected Google account email: ' expected\n  [[ -n \"$expected\" && \"$active\" == \"$expected\" ]] || {\n    echo 'Wrong active account. Stop here.'; exit 1;\n  }\n  read -rp 'BigQuery job project ID: ' job\n  read -rp 'GA4 export project ID: ' source\n  read -rp 'GA4 dataset (analytics_...): ' dataset\n  [[ \"$job\" =~ ^[a-z][a-z0-9-]+$ && \"$source\" =~ ^[a-z][a-z0-9-]+$ ]]\n  [[ \"$dataset\" =~ ^analytics_[0-9]+$ ]]\n  region=$(bq --project_id=\"$job\" --format=json show \"$source:$dataset\" |\n    python3 -c 'import json,sys; print(json.load(sys.stdin)[\"location\"])')\n  echo \"Export location: $region\"\n  read -rp 'Existing daily table suffix (YYYYMMDD): ' day\n  [[ \"$day\" =~ ^[0-9]{8}$ ]]\n  sql=\"SELECT COUNT(*) FROM \\`$source.$dataset.events_$day\\` WHERE event_name='sign_up'\"\n  bq --project_id=\"$job\" --location=\"$region\" query \\\n    --use_legacy_sql=false --dry_run \"$sql\"\n)\n", 'Cloud Shell preflight. Enter project IDs, not account names. Use a daily table, never an intraday suffix.'),
-      'Look for the dataset location and a successful dry run. A zero-byte estimate can be valid. A failed metadata lookup means you should check the dataset ID and your access first. A jobs.create error points to the job project. A missing table can simply mean the export for that date has not arrived.',
-      'See [Cloud Shell](https://docs.cloud.google.com/shell/docs/using-cloud-shell) and [BigQuery permissions](https://docs.cloud.google.com/bigquery/docs/access-control). A successful dry run covers this query only. Check billing, scheduled jobs and service identities separately before retiring an account.'
+    ['Where to find your own export',
+      'The seven-event exercise is complete. If you only want to test the logic, skip to the three sample rows in the Dataform section. To try the query on your own data, open [BigQuery](https://console.cloud.google.com/bigquery) in a project where you have permission to run queries.',
+      steps('In Explorer, find the project that holds your GA4 export. Expand its analytics dataset and open a daily table named events_YYYYMMDD. Pick a period for which the daily tables have arrived.',
+        'Open the dataset details and check its location. In the query editor, use that location and check which project will pay for the query. Your export and query jobs can belong to different projects.',
+        'In your private copy of the SQL, replace YOUR_EXPORT_PROJECT with the project ID and YOUR_GA4_DATASET with the full dataset ID. Keep the final events_* wildcard. Set the dates for your own reporting window.'),
+      note('Keep the setup private', 'There is nothing to submit here. Keep project details, query results and screenshots in your own workspace. The examples need no pasted credentials. If you share a question about the query, reproduce it with the synthetic rows.'),
+      'If the dataset is missing, ask its owner to confirm the export location and your [BigQuery access](https://docs.cloud.google.com/bigquery/docs/access-control). You can finish both Python exercises without a Google Cloud project.'
     ],
     ['Rebuild the session in BigQuery',
       'GA4 exports raw collected events into BigQuery. Daily export tables use the events_YYYYMMDD convention; streaming export uses intraday tables. Daily data can be updated as delayed events arrive for up to three days after the event date. Treat the current day as provisional rather than combining overlapping daily and intraday data without a replacement policy.',
       'The GA4 interface and raw export are not necessarily numerically identical. Reporting identity, modeling, attribution choices, thresholds and other processing can create legitimate differences. Read the official [export schema](https://support.google.com/analytics/answer/7029846?hl=en) and [Google’s explanation of UI versus export](https://developers.google.com/analytics/blog/2023/bigquery-vs-ui) before declaring an error.',
       'For a web example, the combination of user_pseudo_id and ga_session_id can identify an observed session within a property, provided both exist. Keep property or stream scope explicit when combining sources. Do not equate missing identity with a new user, and do not infer a person from a shared device.',
-      'For the BigQuery editor, replace the example table path and all three dates in the query below. The cohort covers December 1 through 4. We also read December 5 to catch a late-night session that converts the next morning. A longer observation window may change the result. Inspect the estimate and set a maximum bytes billed limit before running a billable query.',
+      'Set the start date in both filters. The sample uses 20261201 twice. The cohort ends on December 4. The table scan runs through December 5 so a visitor who starts late on the 4th can still convert the following morning. A longer observation window may change the result. Inspect the estimate and set a maximum bytes billed limit before running a billable query.',
       code('sql', `
 WITH events AS (
   SELECT
@@ -87,7 +88,7 @@ WITH events AS (
       WHERE ep.key = 'ga_session_id' LIMIT 1) AS sid,
     event_name,
     PARSE_DATE('%Y%m%d', event_date) AS event_day
-  FROM \`your-project-id.analytics_123456.events_*\`
+  FROM \`YOUR_EXPORT_PROJECT.YOUR_GA4_DATASET.events_*\`
   WHERE _TABLE_SUFFIX BETWEEN '20261201' AND '20261205'
     AND REGEXP_CONTAINS(_TABLE_SUFFIX, r'^\\d{8}$')
     AND platform = 'WEB'
@@ -211,11 +212,13 @@ const conversational = {
     ],
     ['Step 1 · Give the metric a version',
       'Put each metric in a registry consumed by the agent, dashboards and engineers. Do not expose every warehouse table to the model. A small registry makes ambiguity visible: when a user says registrations, do they mean successful accounts, observed sign_up events or registration sessions?',
+      'If you are following along with the Python exercise, you can leave this example as it is. For your own registry, open the registration_daily table in BigQuery Explorer and copy its project and dataset IDs into the source below. This is the reporting table produced by Dataform. The raw GA4 export may live elsewhere.',
+      'Replace YOUR_PROPERTY_TIME_ZONE with the reporting time zone configured for your property, using an IANA zone name. Use an internal team alias for YOUR_METRIC_OWNER. Keep these changes in your private configuration. The application should resolve the approved table path itself.',
       code('json', `
 {
   "metric_id": "observed_registration_rate",
   "version": "1.0.0",
-  "source": "reporting.registration_daily",
+  "source": "YOUR_REPORTING_PROJECT.YOUR_REPORTING_DATASET.registration_daily",
   "grain": "session_day",
   "numerator": "registration_sessions",
   "denominator": "sessions",
@@ -223,9 +226,9 @@ const conversational = {
   "allowed_dimensions": ["session_day"],
   "allowed_filters": ["start_date", "end_date"],
   "max_date_range_days": 90,
-  "timezone": "Europe/Bratislava",
+  "timezone": "YOUR_PROPERTY_TIME_ZONE",
   "freshness_policy": "finalized_dates_only",
-  "owner": "measurement_team"
+  "owner": "YOUR_METRIC_OWNER"
 }
 `, 'Illustrative registry entry. More dimensions require a compatible, validated grain and authorization.'),
       'Registration rate over a period is the sum of registration sessions divided by the sum of eligible sessions, not the arithmetic mean of daily rates. Store additive components and compute percentages at the requested grain. If a business stakeholder asks to segment by channel but the mart has no channel dimension, return an unsupported-dimension response rather than fabricating a breakdown.',
@@ -253,12 +256,13 @@ def answer_metric(request, principal):
     bundle = verifier.check(result, spec, release, request)
     return bundle  # No free-form numerical claims here.
 `, 'Pseudocode: registry, policy, validator, release manager and verifier are explicit services, not built-in framework methods.'),
+      'Use the same reporting project and dataset as the registry. In an application, bind both dates as DATE parameters. For a quick check in the BigQuery editor with the three sample sessions, replace @start_date with DATE \'2026-12-01\' and @end_date with DATE \'2026-12-02\'.',
       code('sql', `
 SELECT session_day, sessions, registration_sessions
-FROM \`your-project-id.reporting.registration_daily\`
+FROM \`YOUR_REPORTING_PROJECT.YOUR_REPORTING_DATASET.registration_daily\`
 WHERE session_day BETWEEN @start_date AND @end_date
 ORDER BY session_day
-`, 'For the development fixture, use its actual registration_daily path and bind start_date and end_date as DATE for December 1 and 2. Expect two rows. Keep them separate until the checks pass.'),
+`, 'Expect two rows for the sample dates. Keep them separate until the checks pass.'),
       'To connect the examples, pass each BigQuery result row to check as a tuple of (session_day, sessions, registration_sessions). Use Python date objects, integer counts and a trusted cutoff. The three-session Dataform fixture returns 33.33%. The four-day Python example uses a different, larger sample to illustrate the 40% decline.',
       'For an exact replay, resolve the query against an immutable release snapshot rather than the mutable view shown in the simplified SQL example. Dry-run estimates can differ from actual processing; set a job-level maximum-bytes-billed limit for on-demand query execution, and apply quotas, timeouts and concurrency budgets separately. See [running BigQuery queries](https://docs.cloud.google.com/bigquery/docs/running-queries) and [query troubleshooting](https://docs.cloud.google.com/bigquery/docs/troubleshoot-queries).'
     ],
