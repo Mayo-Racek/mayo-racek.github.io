@@ -155,7 +155,7 @@ function shell({title,description,body,active='home',base='/',canonical='',og='w
 }
 
 // Retired posts keep their URL and send readers to the article that replaced them.
-export const retiredPosts = Object.freeze({'agentic-core-building-a-reliable-agent-harness':posts[2].slug, 'how-i-build-ai-agents-i-can-trust':posts[2].slug, 'start-with-the-problem':posts[0].slug, 'aria-gtm-agent-without-production-access':posts[2].slug});
+export const retiredPosts = Object.freeze({'verified-analytics-ga4-lab':posts[0].slug, 'agentic-core-building-a-reliable-agent-harness':posts[2].slug, 'how-i-build-ai-agents-i-can-trust':posts[2].slug, 'start-with-the-problem':posts[0].slug, 'aria-gtm-agent-without-production-access':posts[2].slug});
 export function renderRedirect(slug){
  const target='https://www.mayoracek.com/blog/'+retiredPosts[slug]+'/';
  return '<html lang="en"><head><meta charset="utf-8"/><title>Moved</title><meta name="robots" content="noindex, follow"/><link rel="canonical" href="'+target+'"/><meta http-equiv="refresh" content="0; url=/blog/'+retiredPosts[slug]+'/"/></head><body><p>This article has moved: <a href="/blog/'+retiredPosts[slug]+'/">read the new version</a>.</p></body></html>';
@@ -179,7 +179,7 @@ export function renderHome(base='/'){
  return shell({title:'Home',description:'Mayo Racek designs measurement architectures, scalable data pipelines and applied AI solutions, and writes about the engineering principles behind them.',body:hero+writing,active:'home',base,canonical:'/'});
 }
 export function renderBlog(base='/'){
- const body=`<section class="page-hero small-hero"><div class="site-container"><h1>Blog</h1><p>Explore conversational analytics in four parts. Try BigQuery Studio, build an app and test it on a public GA4 export.</p></div></section><section class="section blog-listing"><div class="site-container"><div class="post-grid">${posts.map(x=>postCard(x,base)).join('')}${articlePreviews.map(previewCard).join('')}</div></div></section>`;
+ const body=`<section class="page-hero small-hero"><div class="site-container"><h1>Blog</h1><p>Follow one GA4 question from the public BigQuery export through access control and a Python app to tracing, monitoring and cost planning.</p></div></section><section class="section blog-listing"><div class="site-container"><div class="post-grid">${posts.map(x=>postCard(x,base)).join('')}${articlePreviews.map(previewCard).join('')}</div></div></section>`;
  return shell({title:'Blog',description:'Practical articles on measurement, cloud data engineering and trustworthy AI systems by Mayo Racek.',body,active:'blog',base,canonical:'/blog/'});
 }
 // Build-time syntax highlighting for article code (no client-side library).
