@@ -306,3 +306,9 @@ ol.article-list li::marker{font-weight:700}
 }
 .article-table .inline-code{overflow-wrap:anywhere;word-break:break-word}
 @media(max-width:600px){.article-table td:first-child{min-width:120px}}
+
+/* Keep long references and literal SQLX filenames readable on phones. */
+.blog-article .article-list li{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.blog-article .article-list .text-link{display:inline;white-space:normal;overflow-wrap:anywhere}
+.blog-article .code-head .code-lang{min-width:0;overflow-wrap:anywhere;text-transform:none;letter-spacing:.025em;line-height:1.45}
+.blog-article .code-copy{flex-shrink:0}
