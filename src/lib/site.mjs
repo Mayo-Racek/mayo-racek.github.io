@@ -79,7 +79,7 @@ function footer(base,active){
  const connect='<div class="footer-social">'+socialLinks('footer')+'</div>';
  return '<footer class="site-footer"><div class="site-container footer-main">'+
   '<div class="footer-brand"><a class="brand" href="'+path('',base)+'"><img class="brand-icon" src="'+path('favicon.svg',base)+'?v=3" width="28" height="28" alt="" aria-hidden="true"/><strong>Mayo Racek</strong></a><p>Data engineering, analytics and AI. Notes on measurement architecture, cloud data and trustworthy AI systems.</p><p class="footer-location"><span class="footer-dot" aria-hidden="true"></span>Based in Slovakia · Working internationally</p></div>'+
-  col('Explore',explore,'footer-col-explore')+col('Connect',connect,'footer-col-connect')+col('Worth reading',readingRoom(),'footer-col-reading')+
+  col('Explore',explore,'footer-col-explore')+col('Connect',connect,'footer-col-connect')+col('Worth reading',readingRoom(base),'footer-col-reading')+
   '</div><div class="site-container footer-bottom"><span>© '+new Date().getFullYear()+' Mayo Racek</span><span class="footer-bottom-links"><a href="'+path('rss.xml',base)+'" data-track-ignore>RSS</a>'+(measurement.enabled?'<button class="consent-footer-toggle" type="button" data-consent-open>Cookie settings</button>':'')+'<button class="xray-footer-toggle" type="button" data-xray-open hidden>See what this site tracks <span aria-hidden="true">{ }</span></button><a class="footer-back-top" href="#main-content" data-track-ignore>Back to top <span aria-hidden="true">↑</span></a></span></div></footer>';
 }
 function shell({title,description,body,active='home',base='/',canonical='',og='website'}){
@@ -167,11 +167,10 @@ function previewCard(p){
 }
 
 function postCard(p,base){return `<a class="post-card" data-category="${categoryKey(p.category)}" data-track-event="articleSelected" data-track-location="blogGrid" data-track-id="${esc(p.slug)}" href="${path(`blog/${p.slug}/`,base)}"><div class="post-topline"><span>${esc(p.category)}</span></div><h3>${esc(p.title)}</h3><p>${esc(p.excerpt)}</p><span class="card-link">Read the article <span aria-hidden="true">↗</span></span></a>`;}
-// Add reviewed external articles here each month. No placeholder links are published.
-export const curatedReading = { month: 'December 2026', articles: [] };
-function readingRoom(){
- const items=curatedReading.articles.filter(a=>a.title&&/^https?:\/\//i.test(a.url)).slice(0,3);
- return '<p class="footer-reading-month">'+esc(curatedReading.month)+'</p>'+(items.length?'<ul class="footer-writing">'+items.map(a=>'<li><a href="'+esc(a.url)+'" target="_blank" rel="noopener noreferrer"><span class="footer-writing-title">'+esc(a.title)+' ↗</span>'+(a.author?'<span class="footer-writing-cat">'+esc(a.author)+'</span>':'')+'</a></li>').join('')+'</ul>':'<p class="footer-reading-empty">First selection coming soon.</p>');
+function readingRoom(base){
+ return '<ul class="footer-writing">'+posts.slice(0,3).map(post=>
+  '<li><a href="'+path('blog/'+post.slug+'/',base)+'"><span class="footer-writing-title">'+esc(post.title)+'</span></a></li>'
+ ).join('')+'</ul>';
 }
 export function renderHome(base='/'){
  const hero='<section class="hero"><div class="hero-shine hero-shine-a"></div><div class="hero-shine hero-shine-b"></div><div class="site-container hero-grid"><div class="hero-copy"><div class="eyebrow"><span class="eyebrow-rule"></span><span class="eyebrow-item">MEASUREMENT ARCHITECTURE</span> <span class="mid-dot">·</span> <span class="eyebrow-item">DATA ENGINEERING</span> <span class="mid-dot">·</span> <span class="eyebrow-item">APPLIED AI SOLUTIONS</span></div><h1><span class="headline-desktop">Engineering data for an <em>AI-driven world.</em></span><span class="headline-mobile">Engineering data for an <em><span class="nowrap">AI-driven</span> world.</em></span></h1><p class="hero-intro">I help businesses build reliable measurement architectures, scalable data pipelines and practical AI solutions. I write about the technologies, challenges and engineering principles behind them.</p><div class="hero-actions"><a class="btn btn-primary" data-track-event="ctaClicked" data-track-id="heroReadBlog" data-track-location="hero" href="'+path('blog/',base)+'">Read my blog <span aria-hidden="true">↗</span></a><a class="btn btn-outline" data-track-event="ctaClicked" data-track-id="heroAboutMe" data-track-location="hero" href="'+path('about/',base)+'">About me <span aria-hidden="true">↗</span></a></div><div class="hero-signoff"><span class="little-line"></span><p>17+ years in data and analytics.</p></div></div><div class="hero-visual" aria-label="Portrait of Mayo Racek"><div class="orb orb-a"></div><div class="orb orb-b"></div><div class="portrait-floor"></div><img class="portrait" src="'+path('mayo-portrait-cropped.webp',base)+'" width="415" height="643" fetchpriority="high" decoding="async" alt="Mayo Racek, data engineer and writer"/></div></div><div class="hero-bottom-fade"></div></section>';
