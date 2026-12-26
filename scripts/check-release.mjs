@@ -113,7 +113,7 @@ absent(post,'class="tiny-number"','Legacy article numbering markup removed');
 for(const [heading] of posts[0].sections)must(post,heading,'Meaningful editorial heading');
 must(post,'"@type":"BlogPosting"','BlogPosting JSON-LD');
 must(post,'"@type":"BreadcrumbList"','Article breadcrumb JSON-LD');
-must(post,'Would you investigate mobile checkout?','Real full-length article');
+must(post,'Would you double the mobile budget?','Real full-length article');
 absent(post,'contact-band','Removed article sales CTA');
 must(about,'father of three','Human About Me');
 for(const html of [home,blog,about,...posts.map(p=>page('blog/'+p.slug+'/'))]){
