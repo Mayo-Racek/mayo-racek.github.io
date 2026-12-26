@@ -28,7 +28,7 @@ window.dataLayer.push({
   page: {
     pageType: 'article',
     pagePath: '/blog/verified-analytics-from-event-to-metric/',
-    pageTitle: 'Verified Analytics 1/4 — Start with the GA4 export',
+    pageTitle: 'Why two reports show different conversion rates',
     language: 'en',
     canonicalUrl: 'https://www.mayoracek.com/blog/verified-analytics-from-event-to-metric/'
   },
