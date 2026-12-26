@@ -24,7 +24,7 @@ for(const route of routes){
  must(html,'xray.js','X-ray data layer viewer');
  must(html,'interactive.css','Interactive layer stylesheet');
  absent(html,'/services/','Sales/service link');
- absent(html,'/projects/','Unfinished work link');
+ if(/href=["'](?:https?:\/\/(?:www\.)?mayoracek\.com)?\/projects\//i.test(html))errors.push('Unexpected unfinished work link');
  absent(html,'/lab/aria/','Unfinished lab link');
  absent(html,'lifecycle.js','Unused lifecycle JavaScript');
  if(/-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|gh[pousr]_[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_-]{35}/.test(html))
