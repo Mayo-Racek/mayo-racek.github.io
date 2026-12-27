@@ -91,7 +91,7 @@ try:
   page=browser.new_page(viewport={"width":390,"height":844})
   for route,heading in [
    ("blog/","Blog"),
-   ("blog/verified-analytics-from-event-to-metric/","Why two reports"),
+   ("blog/verified-analytics-from-event-to-metric/","From GA4 export"),
    ("about/","Hi, I’m Mayo"),
    ("resume/","Mayo Racek"),
    ("contact/","Get in touch")
@@ -106,7 +106,7 @@ try:
    if route in ("blog/","about/"):
     page.screenshot(path=str(SHOTS/("blog-listing.png" if route=="blog/" else "blog-about.png")),full_page=True)
   page.goto(url+"blog/",wait_until="networkidle")
-  if page.locator("a.post-card").count()!=3 or page.locator(".post-preview a,.post-preview[data-track-event]").count()!=0:
+  if page.locator("a.post-card").count()!=4 or page.locator(".post-preview a,.post-preview[data-track-event]").count()!=0:
    errors.append("Expected published articles and no clickable placeholder previews")
   else:
    expected=page.locator("a.post-card").first.get_attribute("href")
@@ -117,16 +117,16 @@ try:
   # Article reading experience: semantic headings, clear author, no section numbers.
   for width,height in [(390,844),(768,1024),(1366,900)]:
    page.set_viewport_size({"width":width,"height":height})
-   for slug in ("verified-analytics-evidence-backed-ai", "verified-analytics-practical-lab", "verified-analytics-from-event-to-metric"):
+   for slug,section_count in [("verified-analytics-governance-security",10), ("verified-analytics-evidence-backed-ai",8), ("verified-analytics-practical-lab",9), ("verified-analytics-from-event-to-metric",8)]:
     page.goto(url+"blog/"+slug+"/",wait_until="domcontentloaded")
+    if page.locator(".blog-article-section h2").count()!=section_count:
+     errors.append(f"{width}x{height}: Missing descriptive article headings on {slug}")
     if page.locator("a[download][href='/downloads/analytics-lab.zip']").count()!=1:
      errors.append(f"Missing download on {slug}")
     if page.evaluate("document.documentElement.scrollWidth")>width+5:
      errors.append(f"{width}x{height}: {slug} causes horizontal scrolling")
    if page.locator("article.blog-article").count()!=1:
     errors.append(f"{width}x{height}: Semantic article wrapper missing")
-   if page.locator(".blog-article-section h2").count()!=9:
-    errors.append(f"{width}x{height}: Missing descriptive article headings")
    if page.locator(".blog-article-section p").count()<12:
     errors.append(f"{width}x{height}: Expected readable paragraphs")
    if page.locator(".blog-article .tiny-number,.blog-article .status-label").count():

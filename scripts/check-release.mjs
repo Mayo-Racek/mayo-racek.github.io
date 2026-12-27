@@ -24,7 +24,7 @@ for(const route of routes){
  must(html,'xray.js','X-ray data layer viewer');
  must(html,'interactive.css','Interactive layer stylesheet');
  absent(html,'/services/','Sales/service link');
- absent(html,'/projects/','Unfinished work link');
+ if(/href=["'](?:https?:\/\/(?:www\.)?mayoracek\.com)?\/projects\//i.test(html))errors.push('Unexpected unfinished work link');
  absent(html,'/lab/aria/','Unfinished lab link');
  absent(html,'lifecycle.js','Unused lifecycle JavaScript');
  if(/-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|gh[pousr]_[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_-]{35}/.test(html))
@@ -49,9 +49,14 @@ must(home,'About me','Secondary about CTA');
 must(home,'heroReadBlog','Stable blog CTA action ID');
 must(home,'heroAboutMe','About CTA action ID');
 const readingLinks=home.match(/<ul class="footer-writing">([\s\S]*?)<\/ul>/)?.[1]||'';
-for(const entry of posts.slice(0,3))must(readingLinks,'/blog/'+entry.slug+'/','Footer reading link');
+for(const entry of posts.slice(0,4))must(readingLinks,'/blog/'+entry.slug+'/','Footer reading link');
 absent(home,'footer-reading-empty','No empty reading list');
-must(home,'Verified Analytics','Latest writing headline');
+must(home,'id="latest-writing-title">Blog</h2>','Blog headline');
+for(const html of [home,blog, ...posts.map(p=>page('blog/'+p.slug+'/'))]){
+ absent(html,'Verified Analytics','Series label');
+ absent(html,'class="blog-article-category"','Category above title');
+ absent(html,'class="post-topline"','Labels above cards');
+}
 absent(home,'Ideas and lessons from data engineering','Redundant blog subtitle removed');
 absent(home,'<span class="kicker">THE BLOG</span>','Redundant blog eyebrow removed');
 must(home,'class="brand-icon"','Visible brand icon');
@@ -116,7 +121,7 @@ absent(post,'class="tiny-number"','Legacy article numbering markup removed');
 for(const [heading] of posts[0].sections)must(post,heading,'Meaningful editorial heading');
 must(post,'"@type":"BlogPosting"','BlogPosting JSON-LD');
 must(post,'"@type":"BreadcrumbList"','Article breadcrumb JSON-LD');
-must(post,'Would you double the mobile budget?','Real full-length article');
+must(post,'Turn the query into a Dataform workflow','Real full-length article');
 absent(post,'contact-band','Removed article sales CTA');
 must(about,'father of three','Human About Me');
 for(const html of [home,blog,about,...posts.map(p=>page('blog/'+p.slug+'/'))]){
@@ -199,18 +204,19 @@ must(intake,'projectBriefEmailPrepared','Mailto-only intent');
 const interactiveCss=path.join(dist,'interactive.css');
 if(!fs.existsSync(interactiveCss))errors.push('Interactive stylesheet missing');
 else for(const needle of ['prefers-reduced-motion','.xray-panel','.code-block','.article-toc'])must(read(interactiveCss),needle,'Interactive layer CSS');
-absent(blog,'class="blog-filter"','Keep all three parts together');
+absent(blog,'class="blog-filter"','Keep all four parts together');
 must(analytics,'function describe(link)','Read-only X-ray link description');
-const order=['verified-analytics-from-event-to-metric','verified-analytics-practical-lab','verified-analytics-evidence-backed-ai'];
-if(posts.length!==3||articlePreviews.length)errors.push('Expected only the three Verified Analytics articles');
+const order=['verified-analytics-from-event-to-metric','verified-analytics-practical-lab','verified-analytics-evidence-backed-ai','verified-analytics-governance-security'];
+if(posts.length!==4||articlePreviews.length)errors.push('Expected only the four blog articles');
 for(const [index,slug] of order.entries()){
  const entry=posts[index];
- if(entry.slug!==slug || !entry.category.startsWith('Part '+(index+1)+' of 3') || /[—–]/.test(entry.title) || JSON.stringify(entry.series.parts)!==JSON.stringify(order))errors.push('Series order '+slug);
- for(const other of order)if(other!==slug)must(page('blog/'+slug+'/'),'/blog/'+other+'/','Series link '+other);
+ if(entry.slug!==slug || !entry.category || /[—–]/.test(entry.title))errors.push('Blog order '+slug);
+ for(const listing of [home,blog])must(listing,'<h3>'+entry.title+'</h3></a>','Title link '+slug);
  const html=page('blog/'+slug+'/');
  must(html,'class="code-block"','Highlighted code blocks '+slug);
  must(html,'class="article-toc"','Table of contents '+slug);
- must(html,'class="article-series"','Series navigation '+slug);
+ absent(html,'class="article-series"','Series navigation '+slug);
+ absent(html,'class="footer-writing"','Article list in post '+slug);
  must(html,'class="article-figure"','Figures '+slug);
  absent(html,'<pre style=','Inline-styled code blocks '+slug);
  absent(html,' min read','Read-time label '+slug);
@@ -218,9 +224,9 @@ for(const [index,slug] of order.entries()){
  for(const m of html.matchAll(/<img src="\/(images\/articles\/[^"]+)"/g))if(!fs.existsSync(path.join(dist,m[1])))errors.push('Missing article image '+m[1]);
  for(const m of html.matchAll(/href="\/(downloads\/[^"]+)"/g))if(!fs.existsSync(path.join(dist,m[1])))errors.push('Missing download '+m[1]);
 }
-must(read(path.join(dist,'blog/verified-analytics-ga4-lab/index.html')),'url=/blog/'+order[1]+'/','Old GA4 lab opens Part 2');
-must(read(path.join(dist,'blog/verified-analytics-tracing-observability/index.html')),'url=/blog/'+order[2]+'/','Tracing opens Part 3');
-for(const [i,needle] of ['weekend.sql','verified.sql','trace_turn.sql'].entries())must(page('blog/'+order[i]+'/'),needle,'Practice step '+(i+1));
+must(read(path.join(dist,'blog/verified-analytics-ga4-lab/index.html')),'url=/blog/'+order[0]+'/','Old GA4 lab opens Part 1');
+must(read(path.join(dist,'blog/verified-analytics-tracing-observability/index.html')),'url=/blog/'+order[3]+'/','Tracing opens Part 4');
+for(const [i,needle] of ['weekend.sql','verified.sql','pipeline.py','trace_turn.sql'].entries())must(page('blog/'+order[i]+'/'),needle,'Practice step '+(i+1));
 const retired=read(path.join(dist,'blog/agentic-core-building-a-reliable-agent-harness/index.html'));
 must(retired,'url=/blog/verified-analytics-evidence-backed-ai/','Retired article redirects');
 must(retired,'noindex','Retired article not indexed');
