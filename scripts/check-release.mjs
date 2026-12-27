@@ -51,7 +51,12 @@ must(home,'heroAboutMe','About CTA action ID');
 const readingLinks=home.match(/<ul class="footer-writing">([\s\S]*?)<\/ul>/)?.[1]||'';
 for(const entry of posts.slice(0,4))must(readingLinks,'/blog/'+entry.slug+'/','Footer reading link');
 absent(home,'footer-reading-empty','No empty reading list');
-must(home,'Verified Analytics','Latest writing headline');
+must(home,'id="latest-writing-title">Blog</h2>','Blog headline');
+for(const html of [home,blog, ...posts.map(p=>page('blog/'+p.slug+'/'))]){
+ absent(html,'Verified Analytics','Series label');
+ absent(html,'class="blog-article-category"','Category above title');
+ absent(html,'class="post-topline"','Labels above cards');
+}
 absent(home,'Ideas and lessons from data engineering','Redundant blog subtitle removed');
 absent(home,'<span class="kicker">THE BLOG</span>','Redundant blog eyebrow removed');
 must(home,'class="brand-icon"','Visible brand icon');
@@ -202,15 +207,16 @@ else for(const needle of ['prefers-reduced-motion','.xray-panel','.code-block','
 absent(blog,'class="blog-filter"','Keep all four parts together');
 must(analytics,'function describe(link)','Read-only X-ray link description');
 const order=['verified-analytics-from-event-to-metric','verified-analytics-practical-lab','verified-analytics-evidence-backed-ai','verified-analytics-governance-security'];
-if(posts.length!==4||articlePreviews.length)errors.push('Expected only the four Verified Analytics articles');
+if(posts.length!==4||articlePreviews.length)errors.push('Expected only the four blog articles');
 for(const [index,slug] of order.entries()){
  const entry=posts[index];
- if(entry.slug!==slug || !entry.category.startsWith('Part '+(index+1)+' of 4') || /[—–]/.test(entry.title) || JSON.stringify(entry.series.parts)!==JSON.stringify(order))errors.push('Series order '+slug);
- for(const other of order)if(other!==slug)must(page('blog/'+slug+'/'),'/blog/'+other+'/','Series link '+other);
+ if(entry.slug!==slug || !entry.category || /[—–]/.test(entry.title))errors.push('Blog order '+slug);
+ for(const listing of [home,blog])must(listing,'<h3>'+entry.title+'</h3></a>','Title link '+slug);
  const html=page('blog/'+slug+'/');
  must(html,'class="code-block"','Highlighted code blocks '+slug);
  must(html,'class="article-toc"','Table of contents '+slug);
- must(html,'class="article-series"','Series navigation '+slug);
+ absent(html,'class="article-series"','Series navigation '+slug);
+ absent(html,'class="footer-writing"','Article list in post '+slug);
  must(html,'class="article-figure"','Figures '+slug);
  absent(html,'<pre style=','Inline-styled code blocks '+slug);
  absent(html,' min read','Read-time label '+slug);

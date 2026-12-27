@@ -1,19 +1,10 @@
 export const verifiedAnalyticsPosts = [
   {
     "slug": "verified-analytics-from-event-to-metric",
-    "category": "Part 1 of 4 · Data engineering",
+    "category": "Data engineering",
     "title": "From GA4 export to a tested BigQuery table with Dataform",
     "excerpt": "Build a weekly purchase metric from raw events, test it in Dataform, document it in Knowledge Catalog and estimate what each refresh costs.",
     "date": "2026-12-26",
-    "series": {
-      "name": "Verified Analytics",
-      "parts": [
-        "verified-analytics-from-event-to-metric",
-        "verified-analytics-practical-lab",
-        "verified-analytics-evidence-backed-ai",
-        "verified-analytics-governance-security"
-      ]
-    },
     "sections": [
       [
         "Start with the decision the report has to support",
@@ -60,7 +51,7 @@ export const verifiedAnalyticsPosts = [
         {
           "type": "callout",
           "title": "Two datasets, two purposes",
-          "text": "The weekend figures are invented so you can check the arithmetic by hand. The hands-on build uses the public Google Merchandise Store export for 4 to 10 January 2021. Its answers will differ. Keep your results for Part 2."
+          "text": "The weekend figures are invented so you can check the arithmetic by hand. The hands-on build uses the public Google Merchandise Store export for 4 to 10 January 2021. Its answers will differ. Keep your results to check the BigQuery agent."
         },
         {
           "type": "downloads",
@@ -204,7 +195,7 @@ export const verifiedAnalyticsPosts = [
             "Ask a colleague to find the table starting from the term and reproduce the ALL row. If they have to ask you which date field to filter, add that rule to the definition."
           ]
         },
-        "Dataform owns the transformation. The catalog records meaning and ownership. In Part 2 we will inspect the terms available to the agent and supply a reviewed SQL example. A glossary entry alone cannot enforce the arithmetic."
+        "Dataform owns the transformation. The catalog records meaning and ownership. When configuring the agent, check which terms it can see and supply a reviewed SQL example. A glossary entry alone cannot enforce the arithmetic."
       ],
       [
         "7. Budget the refresh and plan for late events",
@@ -236,25 +227,16 @@ export const verifiedAnalyticsPosts = [
         },
         "Check [BigQuery pricing](https://cloud.google.com/bigquery/pricing) for your region and [cost controls](https://docs.cloud.google.com/bigquery/docs/best-practices-costs). A budget alert warns the team. A byte limit can stop an oversized query before it runs.",
         "GA4 can revise daily tables for up to three days after the event date. If the earliest changed event day is Monday, a new Monday purchase can change Sunday’s session. Rebuild starting Sunday and read through the following day of the last start date. Replace affected partitions so a group that disappears does not survive as a stale row. Keep the newest incomplete periods visibly provisional.",
-        "For this historical week, one successful run is enough. For live data, trigger the workflow after checking export readiness, record the accepted data window and alert the owner on a missing table or a failed assertion. Move to [Part 2](/blog/verified-analytics-practical-lab/) with the table path, the ALL row and the device rows."
+        "For this historical week, one successful run is enough. For live data, trigger the workflow after checking export readiness, record the accepted data window and alert the owner on a missing table or a failed assertion. Save the table path, the ALL row and the device rows for the agent test."
       ]
     ]
   },
   {
     "slug": "verified-analytics-practical-lab",
-    "category": "Part 2 of 4 · Conversational analytics",
+    "category": "Conversational analytics",
     "title": "Build a BigQuery data agent and a custom chart in Python",
     "excerpt": "Configure a data agent step by step, compare its answers with SQL and decide whether your users need a separate Streamlit app.",
     "date": "2026-12-26",
-    "series": {
-      "name": "Verified Analytics",
-      "parts": [
-        "verified-analytics-from-event-to-metric",
-        "verified-analytics-practical-lab",
-        "verified-analytics-evidence-backed-ai",
-        "verified-analytics-governance-security"
-      ]
-    },
     "sections": [
       [
         "Decide where the conversation belongs",
@@ -284,7 +266,7 @@ export const verifiedAnalyticsPosts = [
             ]
           ]
         },
-        "We will build the second option first. Keep the [Part 1 table and reference query](/blog/verified-analytics-from-event-to-metric/) open. For this historical export, our reporting week always means 4 to 10 January 2021.",
+        "We will build the second option first. Keep the [GA4 table and reference query](/blog/verified-analytics-from-event-to-metric/) open. For this historical export, our reporting week always means 4 to 10 January 2021.",
         {
           "type": "downloads",
           "dir": "downloads",
@@ -381,7 +363,7 @@ export const verifiedAnalyticsPosts = [
           "items": [
             "In Verified queries click Add query. Paste the exact question from Step 2 into Question.",
             "Click Generate SQL. Compare the draft with the SQL below. Replace the generated statement with this version after substituting your real sandbox table path.",
-            "Click Run. Compare each device with the matching row in ga4_check.sql from Part 1. Its purchases_by_session must equal purchase_sessions here. The ALL row is deliberately absent.",
+            "Click Run. Compare each device with the matching row in ga4_check.sql in the download. Its purchases_by_session must equal purchase_sessions here. The ALL row is deliberately absent.",
             "Once both counts and the rounded rate match, click Add and save the agent."
           ]
         },
@@ -480,25 +462,16 @@ export const verifiedAnalyticsPosts = [
           "text": "from evidence import chart_rows\ntry:\n    rates = chart_rows(value)\nexcept (ValueError, AttributeError, TypeError):\n    st.caption(\"Chart unavailable for this result shape\")\nelse:\n    st.caption(\"Purchasing sessions per 100 sessions in returned rows\")\n    for device, pct in sorted(rates.items()):\n        st.progress(pct / 100, text=f\"{device}  {pct:.2f}%\")"
         },
         "The chart is a preview of the returned rows. Shape checks cannot certify the date range or prove that every device was returned. For a fixed executive chart, query the approved aggregate directly with bound dates, compare against the expected result and render those rows. Keep conversational explanations alongside it.",
-        "Now ask “Why did mobile fall?” The table can show a difference. It cannot isolate campaign mix, checkout errors or stock availability. [Part 3](/blog/verified-analytics-evidence-backed-ai/) designs a review process for exactly that boundary."
+        "Now ask “Why did mobile fall?” The table can show a difference. It cannot isolate campaign mix, checkout errors or stock availability. Ask for supporting evidence before attributing the change to any of them."
       ]
     ]
   },
   {
     "slug": "verified-analytics-evidence-backed-ai",
-    "category": "Part 3 of 4 · Agent development",
+    "category": "Agent development",
     "title": "Design a weekly reporting workflow with Google ADK and Antigravity",
     "excerpt": "Give conversation, reporting and interpretation different jobs. Prototype a two-agent review and test whether a second model actually improves the report.",
     "date": "2026-12-26",
-    "series": {
-      "name": "Verified Analytics",
-      "parts": [
-        "verified-analytics-from-event-to-metric",
-        "verified-analytics-practical-lab",
-        "verified-analytics-evidence-backed-ai",
-        "verified-analytics-governance-security"
-      ]
-    },
     "sections": [
       [
         "What happens after someone asks why",
@@ -506,7 +479,7 @@ export const verifiedAnalyticsPosts = [
         {
           "type": "callout",
           "title": "Implementation status",
-          "text": "This is a proposed architecture and a small Python prototype. The downloadable ADK examples use the fictional weekend from Part 1. They do not connect to a live reporting system, run on a schedule or send messages. The BigQuery client in Part 2 is a separate exercise."
+          "text": "This is a proposed architecture and a small Python prototype. The downloadable ADK examples use the fictional weekend in rates.py. They do not connect to a live reporting system, run on a schedule or send messages. The BigQuery client in app.py is a separate exercise."
         },
         "I would start with one reporting function and a short template. Add a language model when readers need different explanations or follow-up questions. Add a second model only if a measured failure justifies its cost.",
         {
@@ -688,25 +661,16 @@ export const verifiedAnalyticsPosts = [
             ]
           ]
         },
-        "For the first pilot, I would keep scheduled reports in draft mode and allow analysts to start a separate BigQuery conversation. If a template produces the same quality at lower cost, use it for that report. [Part 4](/blog/verified-analytics-governance-security/) follows one request through access checks, screening, tracing and incident review."
+        "For the first pilot, I would keep scheduled reports in draft mode and allow analysts to start a separate BigQuery conversation. If a template produces the same quality at lower cost, use it for that report."
       ]
     ]
   },
   {
     "slug": "verified-analytics-governance-security",
-    "category": "Part 4 of 4 · Governance and security",
+    "category": "Governance and security",
     "title": "Secure and trace a BigQuery assistant with Model Armor and OpenTelemetry",
     "excerpt": "Follow a request from access checks to the final chart. Test unauthorized questions, screen text, investigate slow answers and measure the cost of a correct result.",
     "date": "2026-12-26",
-    "series": {
-      "name": "Verified Analytics",
-      "parts": [
-        "verified-analytics-from-event-to-metric",
-        "verified-analytics-practical-lab",
-        "verified-analytics-evidence-backed-ai",
-        "verified-analytics-governance-security"
-      ]
-    },
     "sections": [
       [
         "Start with a report that should never have appeared",
