@@ -24,7 +24,10 @@ try:
    page.goto(url,wait_until="networkidle")
    if not page.locator(".site-header").evaluate("""el => {
     const style = getComputedStyle(el);
-    return style.borderBottomWidth === '0px' && style.backgroundImage === 'none' &&
+    const banner = document.querySelector('.hero').getBoundingClientRect();
+    const nav = el.getBoundingClientRect();
+    return Math.abs(banner.top - nav.top) < 1 && banner.width >= nav.width &&
+      banner.bottom > nav.bottom && style.borderBottomWidth === '0px' && style.backgroundImage === 'none' &&
       style.backgroundColor === 'rgba(0, 0, 0, 0)';
    }"""):
     errors.append(f"{width}x{height}: home header should blend into hero")
