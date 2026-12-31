@@ -22,6 +22,14 @@ try:
   for width,height in sizes:
    page=browser.new_page(viewport={"width":width,"height":height},device_scale_factor=1)
    page.goto(url,wait_until="networkidle")
+   if not page.locator(".site-header").evaluate("""el => {
+    const style = getComputedStyle(el);
+    return style.borderBottomWidth === '0px' && style.backgroundImage === 'none' &&
+      style.backgroundColor === 'rgba(0, 0, 0, 0)';
+   }"""):
+    errors.append(f"{width}x{height}: home header should blend into hero")
+   if not page.locator(".hero-visual .portrait").evaluate("img => img.naturalWidth === 800 && img.naturalHeight === 1200"):
+    errors.append(f"{width}x{height}: updated portrait did not load")
    hero=page.locator(".hero").bounding_box()
    writing=page.locator(".home-writing").bounding_box()
    if page.locator(".site-nav .nav-link").all_text_contents()!=["About","Blog","Contact"]:
