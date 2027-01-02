@@ -1,7 +1,7 @@
 /** Release gates for the blog-first portfolio. Does not change data-layer v1.1.0. */
 import fs from 'node:fs';
 import path from 'node:path';
-import { posts, articlePreviews } from '../src/lib/site.mjs';
+import { posts, articlePreviews, retiredPosts, blogSubtitle } from '../src/lib/site.mjs';
 const dist=path.resolve('dist');
 const errors=[];
 const read=(file)=>fs.readFileSync(file,'utf8');
@@ -33,18 +33,18 @@ for(const route of routes){
 const page=(route)=>pages.get(route)||'';
 const home=page('');
 const blog=page('blog/');
-const post=page('blog/'+posts[0].slug+'/');
+
 const about=page('about/');
 const resume=page('resume/');
 const contact=page('contact/');
-must(home,'Engineering data','Specific engineering headline');
+must(home,'Engineering solutions for an','Specific engineering headline');
 must(home,'AI-driven world.','Approved positioning');
 must(home,'MEASUREMENT ARCHITECTURE','Measurement focus');
 must(home,'APPLIED AI SOLUTIONS','Applied AI focus');
 must(home,'17+ years in data and analytics.','Concise experience statement');
 absent(home,'6 years supporting a Fortune 200 organization','Enterprise detail now belongs on About');
-must(home,'I write about the technologies, challenges and engineering principles behind them.','Specific blog purpose');
-must(home,'Read my blog','Primary blog CTA');
+must(home,'automate everyday work with AI','Practical automation positioning');
+must(home,'>Visit the blog <','Primary blog CTA');
 must(home,'About me','Secondary about CTA');
 must(home,'heroReadBlog','Stable blog CTA action ID');
 must(home,'heroAboutMe','About CTA action ID');
@@ -89,7 +89,7 @@ for(const route of routes)must(sitemapXml,'<loc>https://www.mayoracek.com/'+rout
 for(const preview of articlePreviews)absent(sitemapXml,preview.title,'Preview not published');
 must(read(path.join(dist,'robots.txt')),'Sitemap: https://www.mayoracek.com/sitemap-index.xml','Sitemap discovery');
 absent(home,'status-label','Duplicate article card status removed');
-must(home,posts[0].slug,'Latest published article on the homepage');
+if(posts.length)must(home,posts[0].slug,'Latest published article on the homepage');
 must(home,'fetchpriority="high"','Hero portrait image priority');
 must(home,'rel="preload" as="image"','Portrait preload');
 must(home,'favicon.svg?v=3','Updated brand-aligned favicon');
@@ -105,24 +105,31 @@ absent(home,'>Services</a>','Removed navigation');
 if(home.indexOf('>About</a>')>home.indexOf('>Blog</a>'))errors.push('About must precede Blog');
 must(blog,'<h1>Blog</h1>','Short blog heading');
 absent(blog,'Real engineering questions, design decisions','Redundant blog introduction removed');
-must(blog,'post-card','Blog article card');
+if(posts.length)must(blog,'post-card','Blog article card');
+else for(const html of [home,blog]){
+ must(html,blogSubtitle,'Blog subtitle');
+ for(const marker of ['class="post-card','class="footer-writing"','articleSelected"'])absent(html,marker,'Unpublished content');
+}
+for(const entry of posts){
+ const post=page('blog/'+entry.slug+'/');
 absent(blog,'contact-band','Removed blog sales CTA');
 must(post,'By <strong>Mayo Racek</strong>','Author attribution');
 must(post,'class="blog-article"','Semantic long-form article');
 must(post,'class="blog-article-header"','Editorial article header');
 must(post,'class="blog-article-content"','Article reading column');
 must(post,'class="blog-article-deck"','Article summary');
-if((post.match(/class="blog-article-section"/g)||[]).length!==posts[0].sections.length)errors.push('Expected all expected article sections');
-if((post.match(/<section class="blog-article-section"[^>]*><h2/g)||[]).length!==posts[0].sections.length)errors.push('Article must have all descriptive H2 headings');
+if((post.match(/class="blog-article-section"/g)||[]).length!==entry.sections.length)errors.push('Expected all expected article sections');
+if((post.match(/<section class="blog-article-section"[^>]*><h2/g)||[]).length!==entry.sections.length)errors.push('Article must have all descriptive H2 headings');
 if((post.match(/<p>/g)||[]).length<12)errors.push('Article paragraphs have not been separated for readability');
 absent(post,'SECTION 0','Unnecessary numbered section labels removed');
 absent(post,'FIELD NOTE','Redundant article type label removed');
 absent(post,'class="tiny-number"','Legacy article numbering markup removed');
-for(const [heading] of posts[0].sections)must(post,heading,'Meaningful editorial heading');
+for(const [heading] of entry.sections)must(post,heading,'Meaningful editorial heading');
 must(post,'"@type":"BlogPosting"','BlogPosting JSON-LD');
 must(post,'"@type":"BreadcrumbList"','Article breadcrumb JSON-LD');
-must(post,'Turn the query into a Dataform workflow','Real full-length article');
+
 absent(post,'contact-band','Removed article sales CTA');
+}
 must(about,'father of three','Human About Me');
 for(const html of [home,blog,about,...posts.map(p=>page('blog/'+p.slug+'/'))]){
  if(/football|statsbomb|\bscout\b/i.test(html))errors.push('Unexpected sports content in published pages');
@@ -204,10 +211,10 @@ must(intake,'projectBriefEmailPrepared','Mailto-only intent');
 const interactiveCss=path.join(dist,'interactive.css');
 if(!fs.existsSync(interactiveCss))errors.push('Interactive stylesheet missing');
 else for(const needle of ['prefers-reduced-motion','.xray-panel','.code-block','.article-toc'])must(read(interactiveCss),needle,'Interactive layer CSS');
-absent(blog,'class="blog-filter"','Keep all four parts together');
+absent(blog,'class="blog-filter"','Simple blog');
 must(analytics,'function describe(link)','Read-only X-ray link description');
-const order=['verified-analytics-from-event-to-metric','verified-analytics-practical-lab','verified-analytics-evidence-backed-ai','verified-analytics-governance-security'];
-if(posts.length!==4||articlePreviews.length)errors.push('Expected only the four blog articles');
+const order=posts.map(p=>p.slug);
+if(articlePreviews.length)errors.push('Do not publish placeholders');
 for(const [index,slug] of order.entries()){
  const entry=posts[index];
  if(entry.slug!==slug || !entry.category || /[—–]/.test(entry.title))errors.push('Blog order '+slug);
@@ -224,13 +231,19 @@ for(const [index,slug] of order.entries()){
  for(const m of html.matchAll(/<img src="\/(images\/articles\/[^"]+)"/g))if(!fs.existsSync(path.join(dist,m[1])))errors.push('Missing article image '+m[1]);
  for(const m of html.matchAll(/href="\/(downloads\/[^"]+)"/g))if(!fs.existsSync(path.join(dist,m[1])))errors.push('Missing download '+m[1]);
 }
-must(read(path.join(dist,'blog/verified-analytics-ga4-lab/index.html')),'url=/blog/'+order[0]+'/','Old GA4 lab opens Part 1');
-must(read(path.join(dist,'blog/verified-analytics-tracing-observability/index.html')),'url=/blog/'+order[3]+'/','Tracing opens Part 4');
-for(const [i,needle] of ['weekend.sql','verified.sql','pipeline.py','trace_turn.sql'].entries())must(page('blog/'+order[i]+'/'),needle,'Practice step '+(i+1));
-const retired=read(path.join(dist,'blog/agentic-core-building-a-reliable-agent-harness/index.html'));
-must(retired,'url=/blog/verified-analytics-evidence-backed-ai/','Retired article redirects');
-must(retired,'noindex','Retired article not indexed');
-absent(sitemapXml,'agentic-core-building','Retired article not in sitemap');
+for(const [slug,target] of Object.entries(retiredPosts)){
+ const retired=read(path.join(dist,'blog',slug,'index.html'));
+ must(retired,'url='+target+'"','Redirect '+slug);
+ must(retired,'noindex','Retired page '+slug);
+ absent(sitemapXml,'/blog/'+slug+'/','Archived URL '+slug);
+ for(const name of ['llms.txt','llms-full.txt','rss.xml'])absent(read(path.join(dist,name)),slug,'Archived slug in '+name);
+}
+
+
+
+
+
+
 // SEO / GEO: one doctype, large social previews that exist, feeds and app metadata.
 for(const [route,html] of pages){
  if((html.match(/<!doctype html>/gi)||[]).length!==1)errors.push('Exactly one doctype required: '+route);

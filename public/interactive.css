@@ -312,3 +312,13 @@ ol.article-list li::marker{font-weight:700}
 .blog-article .article-list .text-link{display:inline;white-space:normal;overflow-wrap:anywhere}
 .blog-article .code-head .code-lang{min-width:0;overflow-wrap:anywhere;text-transform:none;letter-spacing:.025em;line-height:1.45}
 .blog-article .code-copy{flex-shrink:0}
+
+.home-writing .blog-subtitle,.blog-listing .blog-subtitle{color:#c6c6c6;line-height:1.6;font-size:clamp(16px,1.35vw,20px)}
+.home-writing .section-head{margin-bottom:12px}
+.post-grid:empty,.blog-listing:has(.post-grid:empty){display:none}
+@media(min-width:761px){
+ .site-footer .footer-main:not(:has(.footer-col-reading)){grid-template-columns:2fr 1fr 1fr}
+}
+@media(max-width:760px){
+ .site-footer .footer-main:not(:has(.footer-col-reading)){grid-template-areas:"brand brand" "explore connect"}
+}

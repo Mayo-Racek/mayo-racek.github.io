@@ -40,7 +40,7 @@ try:
    if page.locator(".site-header .brand-icon").count()!=1:
     errors.append(f"{width}x{height}: Brand icon missing")
    columns=page.locator(".footer-main > div")
-   if columns.locator(".footer-heading").all_text_contents()!=["Explore","Connect","Worth reading"] or columns.count()!=4:
+   if columns.locator(".footer-heading").all_text_contents()!=["Explore","Connect"] or columns.count()!=3:
     errors.append(f"{width}x{height}: footer columns missing or out of order")
    else:
     boxes=[col.bounding_box() for col in columns.all()]
@@ -49,15 +49,13 @@ try:
     elif width>760:
      if max(b["y"] for b in boxes)-min(b["y"] for b in boxes)>1 or any(a["x"]+a["width"]>b["x"]+1 for a,b in zip(boxes,boxes[1:])):
       errors.append(f"{width}x{height}: footer must fit on one row")
-    elif boxes[3]["y"]<max(b["y"]+b["height"] for b in boxes[1:3])-1:
-     errors.append(f"{width}x{height}: mobile reading section overlaps navigation")
    if not hero or not writing:
     errors.append(f"{width}x{height}: hero or latest writing missing")
     page.close()
     continue
    if writing["y"] < hero["y"]+hero["height"]-3 or (height >= 900 and writing["y"] > height+3):
     errors.append(f"{width}x{height}: latest writing overlaps hero or starts beyond the full-height hero")
-   if " ".join(page.locator(".hero h1").inner_text().lower().split()) != "engineering data for an ai-driven world.":
+   if " ".join(page.locator(".hero h1").inner_text().lower().split()) != "engineering solutions for an ai-driven world.":
     errors.append(f"{width}x{height}: Homepage must use the concise engineering headline")
    if page.locator(".home-writing .kicker,.home-writing .section-head p,.home-writing .status-label").count():
     errors.append(f"{width}x{height}: Redundant blog subtitles or labels visible")
@@ -77,7 +75,7 @@ try:
    scroll_width=page.evaluate("Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)")
    if scroll_width>width+5:
     errors.append(f"{width}x{height}: horizontal overflow {scroll_width}")
-   for label in ("Read my blog","About me"):
+   for label in ("Visit the blog","About me"):
     rect=page.get_by_role("link",name=label,exact=True).first.bounding_box()
     if not rect:
      errors.append(f"{width}x{height}: {label} CTA missing")
@@ -102,7 +100,6 @@ try:
   page=browser.new_page(viewport={"width":390,"height":844})
   for route,heading in [
    ("blog/","Blog"),
-   ("blog/verified-analytics-from-event-to-metric/","From GA4 export"),
    ("about/","Hi, I’m Mayo"),
    ("resume/","Mayo Racek"),
    ("contact/","Get in touch")
@@ -117,41 +114,16 @@ try:
    if route in ("blog/","about/"):
     page.screenshot(path=str(SHOTS/("blog-listing.png" if route=="blog/" else "blog-about.png")),full_page=True)
   page.goto(url+"blog/",wait_until="networkidle")
-  if page.locator("a.post-card").count()!=4 or page.locator(".post-preview a,.post-preview[data-track-event]").count()!=0:
-   errors.append("Expected published articles and no clickable placeholder previews")
-  else:
-   expected=page.locator("a.post-card").first.get_attribute("href")
-   page.locator("a.post-card").first.click()
-   page.wait_for_url("**"+expected)
-   if not page.url.endswith(expected):
-    errors.append("Article card did not navigate")
-  # Article reading experience: semantic headings, clear author, no section numbers.
+  if page.locator("a.post-card,.post-preview,.footer-writing").count():
+   errors.append("Archived posts must be hidden")
+  if page.locator(".blog-subtitle").count()!=1:
+   errors.append("Missing blog subtitle")
   for width,height in [(390,844),(768,1024),(1366,900)]:
    page.set_viewport_size({"width":width,"height":height})
-   for slug,section_count in [("verified-analytics-governance-security",10), ("verified-analytics-evidence-backed-ai",8), ("verified-analytics-practical-lab",9), ("verified-analytics-from-event-to-metric",8)]:
-    page.goto(url+"blog/"+slug+"/",wait_until="domcontentloaded")
-    if page.locator(".blog-article-section h2").count()!=section_count:
-     errors.append(f"{width}x{height}: Missing descriptive article headings on {slug}")
-    if page.locator("a[download][href='/downloads/analytics-lab.zip']").count()!=1:
-     errors.append(f"Missing download on {slug}")
-    if page.evaluate("document.documentElement.scrollWidth")>width+5:
-     errors.append(f"{width}x{height}: {slug} causes horizontal scrolling")
-   if page.locator("article.blog-article").count()!=1:
-    errors.append(f"{width}x{height}: Semantic article wrapper missing")
-   if page.locator(".blog-article-section p").count()<12:
-    errors.append(f"{width}x{height}: Expected readable paragraphs")
-   if page.locator(".blog-article .tiny-number,.blog-article .status-label").count():
-    errors.append(f"{width}x{height}: Outdated numbered or badge markup")
-   if "SECTION 0" in page.locator("article.blog-article").inner_text():
-    errors.append(f"{width}x{height}: Numbered section labels still visible")
-   if not page.locator(".blog-article-byline").inner_text().startswith("By Mayo Racek"):
-    errors.append(f"{width}x{height}: Author byline incorrect")
    if page.evaluate("document.documentElement.scrollWidth")>width+5:
-    errors.append(f"{width}x{height}: Article causes horizontal scrolling")
-   if page.locator(".blog-article-footer a[href*='blog']").count()!=1:
-    errors.append(f"{width}x{height}: Missing back-to-blog link")
-   if width in (390,1366):
-    page.screenshot(path=str(SHOTS/f"article-{width}.png"),full_page=True)
+    errors.append(f"{width}x{height}: blog subtitle causes horizontal scrolling")
+   if page.locator(".blog-subtitle").bounding_box()["width"] <= 0:
+    errors.append("Blog subtitle not visible")
   # About: personal story chapters alternate on desktop, stack naturally on mobile.
   for aw,ah in [(390,844),(1366,900)]:
    page.set_viewport_size({"width":aw,"height":ah})
@@ -243,5 +215,5 @@ finally:
  server.shutdown()
 if errors:
  raise SystemExit("\n".join(errors))
-print(f"Blog browser QA passed across {len(sizes)} viewports: hero, articles, About/CV, contact, data layer, old routes.")
+print(f"Blog browser QA passed across {len(sizes)} viewports: hero, blog subtitle, About/CV, contact, data layer, old routes.")
 
